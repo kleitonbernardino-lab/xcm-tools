@@ -10,7 +10,7 @@ import { isExternalChain, isTLocation, Parents } from '@paraspell/sdk-common'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { PolkadotApi } from '../../api'
-import type { TDestination, TSubstrateTransferOptions } from '../../types'
+import type { TSubstrateTransferOptions } from '../../types'
 import { getRelayChainOf, throwUnsupportedCurrency } from '../../utils'
 import {
   validateAssetSupport,
@@ -331,16 +331,21 @@ describe('validateAssetSupport', () => {
   })
 
   it('should not throw when destination is a location object', () => {
+    vi.mocked(isTLocation).mockReturnValue(true)
+
     const options = {
       api: mockApi,
       from: 'Acala',
-      to: {} as TDestination,
+      to: { parents: Parents.ONE, interior: { X1: [{ Parachain: 2034 }] } },
       currency: { symbol: 'TEST' }
     } as TSubstrateTransferOptions<unknown, unknown, unknown>
 
     const assetCheckEnabled = true
     const isBridge = false
-    const asset = { symbol: 'TEST' } as TAssetInfo
+    const asset = {
+      symbol: 'TEST',
+      location: { parents: Parents.ONE, interior: { X1: [{ Parachain: 2000 }] } }
+    } as TAssetInfo
 
     expect(() => validateAssetSupport(options, assetCheckEnabled, isBridge, asset)).not.toThrow()
   })
@@ -382,6 +387,10 @@ describe('validateAssetSupport', () => {
 })
 
 describe('validateEthereumAsset', () => {
+  beforeEach(() => {
+    vi.mocked(isTLocation).mockReturnValue(false)
+  })
+
   it('should return early when asset is null', () => {
     expect(() => validateEthereumAsset(mockApi, 'AssetHubPolkadot', 'Ethereum', null)).not.toThrow()
   })
@@ -396,6 +405,24 @@ describe('validateEthereumAsset', () => {
     } as TAssetInfo
 
     expect(() => validateEthereumAsset(mockApi, 'AssetHubPolkadot', 'Acala', asset)).not.toThrow()
+  })
+
+  it('should return early when destination is a TLocation', () => {
+    vi.mocked(isTLocation).mockReturnValue(true)
+
+    const asset = {
+      symbol: 'ASTR',
+      location: {
+        parents: Parents.ONE,
+        interior: { X1: [{ Parachain: 2006 }] }
+      }
+    } as TAssetInfo
+
+    const locationDest = { parents: Parents.ONE, interior: { X1: [{ Parachain: 2034 }] } }
+
+    expect(() =>
+      validateEthereumAsset(mockApi, 'Astar', locationDest, asset)
+    ).not.toThrow()
   })
 
   it('should return early when origin is Mythos', () => {
