@@ -427,6 +427,74 @@ describe('XTransferService', () => {
       expect(result[0]).toHaveProperty('wsProviders');
       expect(builderMock.buildAll).toHaveBeenCalled();
     });
+
+    it('should return overridden wsProviders when apiOverrides is a single string', async () => {
+      const overrideEndpoint = 'wss://dot-rpc.stakeworld.io/assethub';
+      const options: XTransferDto = {
+        ...xTransferDto,
+        sender: undefined,
+        options: {
+          apiOverrides: {
+            Acala: overrideEndpoint,
+          },
+        },
+      };
+
+      const result = await service.generateXcmCalls(options);
+
+      expect(Array.isArray(result)).toBe(true);
+      expect(result).toHaveLength(1);
+      expect(result[0].wsProviders).toEqual([overrideEndpoint]);
+    });
+
+    it('should return overridden wsProviders when apiOverrides is an array of endpoints', async () => {
+      const overrideEndpoints = [
+        'wss://custom-rpc-1.example.com',
+        'wss://custom-rpc-2.example.com',
+      ];
+      const options: XTransferDto = {
+        ...xTransferDto,
+        sender: undefined,
+        options: {
+          apiOverrides: {
+            Acala: overrideEndpoints,
+          },
+        },
+      };
+
+      const result = await service.generateXcmCalls(options);
+
+      expect(Array.isArray(result)).toBe(true);
+      expect(result).toHaveLength(1);
+      expect(result[0].wsProviders).toEqual(overrideEndpoints);
+    });
+
+    it('should fall back to builder api getChainProviders when apiOverrides does not match chain', async () => {
+      const customProvider = ['wss://custom-builder-api.example.com'];
+      const mockApi = {
+        getChainProviders: vi.fn().mockReturnValue(customProvider),
+      };
+      (builderMock as { api?: typeof mockApi }).api = mockApi;
+
+      const options: XTransferDto = {
+        ...xTransferDto,
+        sender: undefined,
+        options: {
+          apiOverrides: {
+            Polkadot: 'wss://other-chain-override.example.com',
+          },
+        },
+      };
+
+      try {
+        const result = await service.generateXcmCalls(options);
+        expect(Array.isArray(result)).toBe(true);
+        expect(result[0].wsProviders).toEqual(customProvider);
+        expect(mockApi.getChainProviders).toHaveBeenCalledWith('Acala');
+      } finally {
+        delete (builderMock as { api?: typeof mockApi }).api;
+      }
+    });
   });
 
   describe('signAndSubmit', () => {
