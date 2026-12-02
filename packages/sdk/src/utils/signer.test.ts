@@ -182,5 +182,57 @@ describe('signer utilities', () => {
       expect(address).toMatch(/^0x[0-9a-f]{40}$/i)
       expect(address.toLowerCase()).toBe('0x3cd0a705a2dc65e5b1e1205896baa2be8a07c6e0')
     })
+
+    it('should derive an EVM hex address for a 20-byte PolkadotSigner from createEcdsaSigner', () => {
+      const privateKey = hexToBytes(
+        '5fb92d6e98884f76de468fa3f6278f8807c48bebc13595d45af5bdc4da702133'
+      )
+      const signer = createEcdsaSigner(privateKey)
+
+      const address = deriveAddress(signer)
+
+      expect(address).toBe('0xf24ff3a9cf04c71dbc94d0b566f7a27b94566cac')
+    })
+
+    it('should derive an EVM hex address matching string derivation path for createDevSigner(//Alith)', () => {
+      vi.mocked(getEvmPrivateKeyHex).mockReturnValue(
+        '0x5fb92d6e98884f76de468fa3f6278f8807c48bebc13595d45af5bdc4da702133'
+      )
+
+      const pathAddress = deriveAddress('//Alith')
+      const signer = createDevSigner('//Alith')
+      const signerAddress = deriveAddress(signer)
+
+      expect(signerAddress).toBe(pathAddress)
+      expect(signerAddress.toLowerCase()).toBe('0xf24ff3a9cf04c71dbc94d0b566f7a27b94566cac')
+    })
+
+    it('should derive correct EVM hex address when signer publicKey is a subarray view with non-zero byteOffset', () => {
+      const expectedBytes = hexToBytes('f24ff3a9cf04c71dbc94d0b566f7a27b94566cac')
+      const buffer = new Uint8Array(64)
+      buffer.fill(0xaa)
+      buffer.set(expectedBytes, 16)
+      const subPublicKey = buffer.subarray(16, 36)
+
+      expect(subPublicKey.byteOffset).toBe(16)
+      expect(subPublicKey.length).toBe(20)
+
+      const mockSigner = {
+        publicKey: subPublicKey,
+        sign: vi.fn()
+      }
+
+      const address = deriveAddress(mockSigner)
+
+      expect(address).toBe('0xf24ff3a9cf04c71dbc94d0b566f7a27b94566cac')
+    })
+
+    it('should derive a SS58 address for a 32-byte PolkadotSigner from createSr25519Signer', () => {
+      const signer = createSr25519Signer('//Alice')
+
+      const address = deriveAddress(signer)
+
+      expect(address).toBe('5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY')
+    })
   })
 })

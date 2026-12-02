@@ -50,7 +50,11 @@ export const createDevSigner = (path: string) => {
 }
 
 export const deriveAddress = (sender: TSender<TPapiSigner>): string => {
-  if (isSenderSigner(sender)) return AccountId().dec(sender.publicKey)
+  if (isSenderSigner(sender)) {
+    return sender.publicKey.length === 20
+      ? `0x${bytesToHex(sender.publicKey)}`
+      : AccountId().dec(sender.publicKey)
+  }
   const evmPrivateKey = getEvmPrivateKey(sender)
   if (evmPrivateKey) {
     const address = resolveEcdsaAddress(evmPrivateKey)
