@@ -9,6 +9,18 @@ export const findAssetInfoByLoc = (
   location: string | TLocation
 ): TAssetInfo | undefined => {
   if (typeof location === 'string') {
+    try {
+      const parsed: unknown = JSON.parse(location)
+      if (typeof parsed === 'object' && parsed !== null) {
+        const normalizedLocation = canonicalizeLocation(parsed as TLocation)
+        const match = foreignAssets.find(asset =>
+          deepEqual(normalizedLocation, canonicalizeLocation(asset.location))
+        )
+        if (match) return match
+      }
+    } catch {
+      // Fallback to compareLocations
+    }
     return foreignAssets.find(asset => compareLocations(location, asset))
   }
 

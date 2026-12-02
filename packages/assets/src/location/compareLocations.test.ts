@@ -54,4 +54,32 @@ describe('compareLocations', () => {
 
     expect(compareLocations('not-json', asset)).toBe(false)
   })
+
+  it('matches hex address strings case-insensitively', () => {
+    const assetLocation: TLocation = {
+      parents: 2,
+      interior: {
+        X2: [
+          { GlobalConsensus: { Ethereum: { chainId: 1 } } },
+          { AccountKey20: { network: null, key: '0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2' } }
+        ]
+      }
+    }
+    const asset: TAssetInfo = {
+      symbol: 'WETH',
+      decimals: 18,
+      existentialDeposit: '0',
+      location: assetLocation
+    }
+    const inputLocation: TLocation = {
+      parents: 2,
+      interior: {
+        X2: [
+          { GlobalConsensus: { Ethereum: { chainId: 1 } } },
+          { AccountKey20: { network: null, key: '0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2' } }
+        ]
+      }
+    }
+    expect(compareLocations(JSON.stringify(inputLocation), asset)).toBe(true)
+  })
 })

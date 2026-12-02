@@ -85,4 +85,49 @@ describe('findAssetInfoByLoc', () => {
     })
     expect(result).toBe(usdc)
   })
+
+  it('matches EIP-55 checksummed hex keys against lowercase registered asset locations', () => {
+    const weth: TAssetInfo = {
+      symbol: 'WETH',
+      decimals: 18,
+      existentialDeposit: '0',
+      location: {
+        parents: 2,
+        interior: {
+          X2: [
+            { GlobalConsensus: { Ethereum: { chainId: 1 } } },
+            { AccountKey20: { network: null, key: '0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2' } }
+          ]
+        }
+      }
+    }
+    const assetList = [...assets, weth]
+
+    // Object form with EIP-55 checksummed key
+    const resultObj = findAssetInfoByLoc(assetList, {
+      parents: 2,
+      interior: {
+        X2: [
+          { GlobalConsensus: { Ethereum: { chainId: 1 } } },
+          { AccountKey20: { network: null, key: '0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2' } }
+        ]
+      }
+    })
+    expect(resultObj).toBe(weth)
+
+    // String form with EIP-55 checksummed key
+    const resultStr = findAssetInfoByLoc(
+      assetList,
+      JSON.stringify({
+        parents: 2,
+        interior: {
+          X2: [
+            { GlobalConsensus: { Ethereum: { chainId: 1 } } },
+            { AccountKey20: { network: null, key: '0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2' } }
+          ]
+        }
+      })
+    )
+    expect(resultStr).toBe(weth)
+  })
 })

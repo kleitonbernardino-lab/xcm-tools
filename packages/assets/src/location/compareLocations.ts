@@ -8,14 +8,19 @@ export const compareLocations = (input: string, asset: TAssetInfo): boolean => {
 
   const sanitizedAssetMLStr = sanitizeLocation(assetMLStr)
 
+  const lowerInput = input.toLowerCase()
+  const lowerSanitizedInput = sanitizedInput.toLowerCase()
+  const lowerAssetMLStr = assetMLStr.toLowerCase()
+  const lowerSanitizedAssetMLStr = sanitizedAssetMLStr.toLowerCase()
+
   return (
     // Compare sanitized input with sanitized asset values
-    sanitizedInput === sanitizedAssetMLStr ||
+    lowerSanitizedInput === lowerSanitizedAssetMLStr ||
     // Compare original input with sanitized asset values
-    input === sanitizedAssetMLStr ||
+    lowerInput === lowerSanitizedAssetMLStr ||
     // Compare original input with original asset values
-    input === assetMLStr ||
+    lowerInput === lowerAssetMLStr ||
     // Compare sanitized input with original asset values
-    sanitizedInput === assetMLStr
+    lowerSanitizedInput === lowerAssetMLStr
   )
 }

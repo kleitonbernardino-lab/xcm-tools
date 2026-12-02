@@ -43,9 +43,28 @@ export const normalizeLocation = (
   }
 }
 
+const normalizeHex = (value: unknown): unknown => {
+  if (typeof value === 'string' && value.startsWith('0x')) {
+    return value.toLowerCase()
+  }
+  if (Array.isArray(value)) {
+    return value.map(normalizeHex)
+  }
+  if (value !== null && typeof value === 'object') {
+    const result: Record<string, unknown> = {}
+    for (const [k, v] of Object.entries(value)) {
+      result[k] = normalizeHex(v)
+    }
+    return result
+  }
+  return value
+}
+
 export const canonicalizeLocation = (location: TLocation): TLocation => {
   const normalized = normalizeLocation(location)
-  return normalized.interior === 'Here'
-    ? { parents: normalized.parents, interior: { Here: null } }
-    : normalized
+  const result =
+    normalized.interior === 'Here'
+      ? { parents: normalized.parents, interior: { Here: null } }
+      : normalized
+  return normalizeHex(result) as TLocation
 }

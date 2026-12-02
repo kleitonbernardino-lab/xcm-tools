@@ -29,4 +29,16 @@ describe('findAssetInfoById', () => {
 
     expect(() => findAssetInfoById(assets, '1')).toThrow(new DuplicateAssetIdError('1'))
   })
+
+  it('matches hex assetId case-insensitively (e.g. EIP-55 checksummed vs lowercase)', () => {
+    const assets = [
+      {
+        assetId: '0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2',
+        symbol: 'WETH'
+      } as TAssetInfo
+    ]
+
+    const result = findAssetInfoById(assets, '0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2')
+    expect(result).toEqual(assets[0])
+  })
 })
