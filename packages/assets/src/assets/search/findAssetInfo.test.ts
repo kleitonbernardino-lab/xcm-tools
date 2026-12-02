@@ -325,6 +325,28 @@ describe('findAssetInfo', () => {
     expect(() => findAssetInfo('Hydration', { symbol: 'DOT' })).toThrow()
   })
 
+  it('should throw DuplicateAssetError when symbol case does not match exactly and multiple case-insensitive matches exist', () => {
+    vi.mocked(getOtherAssetsImpl).mockReturnValue([
+      { ...dotAsset, symbol: 'tBTC', assetId: '1' },
+      { ...dotAsset, symbol: 'TBTC', assetId: '2' }
+    ])
+    expect(() => findAssetInfo('AssetHubPolkadot', { symbol: 'tbtc' })).toThrow(
+      DuplicateAssetError
+    )
+  })
+
+  it('should resolve to exact asset when symbol matches exact case among case variants', () => {
+    vi.mocked(getOtherAssetsImpl).mockReturnValue([
+      { ...dotAsset, symbol: 'tBTC', assetId: '1' },
+      { ...dotAsset, symbol: 'TBTC', assetId: '2' }
+    ])
+    const asset1 = findAssetInfo('AssetHubPolkadot', { symbol: 'tBTC' })
+    expect(asset1?.assetId).toBe('1')
+
+    const asset2 = findAssetInfo('AssetHubPolkadot', { symbol: 'TBTC' })
+    expect(asset2?.assetId).toBe('2')
+  })
+
   it('should throw error when multiple assets found for symbol after stripping "xc" prefix', () => {
     vi.mocked(getOtherAssetsImpl).mockReturnValue([
       {
