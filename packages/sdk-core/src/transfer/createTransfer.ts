@@ -6,6 +6,7 @@ import { isSubstrateBridge, isTLocation } from '@paraspell/sdk-common'
 
 import { getSubstrateChainImpl } from '../chains/getChainInstance'
 import { MIN_AMOUNT, TX_CLIENT_TIMEOUT_MS } from '../constants'
+import { AmountTooLowError } from '../errors'
 import type { TSubstrateTransferOptions } from '../types'
 import {
   abstractDecimals,
@@ -60,6 +61,10 @@ export const resolveTransferParams = <TApi, TRes, TSigner, TCustomChain extends 
   const amount = Array.isArray(currency)
     ? 0n
     : abstractDecimals(currency.amount, asset?.decimals, api)
+
+  if (!Array.isArray(currency) && amount <= 0n) {
+    throw new AmountTooLowError('Amount must be a positive number')
+  }
 
   // Ensure amount is at least 2 to avoid Rust panic (only for non-array currencies)
   const finalAmount = !Array.isArray(currency) && amount < MIN_AMOUNT ? MIN_AMOUNT : amount

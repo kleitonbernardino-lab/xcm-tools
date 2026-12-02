@@ -9,6 +9,7 @@ import { isTLocation, replaceBigInt, type TSubstrateChain } from '@paraspell/sdk
 
 import type { PolkadotApi } from '../../api'
 import { AMOUNT_ALL } from '../../constants'
+import { AmountTooLowError } from '../../errors'
 import type { TDestination, TResolvedCurrency } from '../../types'
 import { abstractDecimals } from '../../utils'
 
@@ -44,9 +45,15 @@ export const resolveCurrency = <TApi, TRes, TSigner, TCustomChain extends string
 
       onAsset?.(asset)
 
+      const amount = abstractDecimals(item.amount, asset.decimals, api)
+
+      if (amount <= 0n) {
+        throw new AmountTooLowError('Amount must be a positive number')
+      }
+
       return {
         ...asset,
-        amount: abstractDecimals(item.amount, asset.decimals, api),
+        amount,
         isFeeAsset: isAssetEqual(resolvedFeeAsset, asset)
       }
     })
@@ -65,7 +72,13 @@ export const resolveCurrency = <TApi, TRes, TSigner, TCustomChain extends string
   }
 
   const asset = api.findAssetInfoOrThrow(origin, currency, dest)
-  const resolved = { ...asset, amount: abstractDecimals(currency.amount, asset.decimals, api) }
+  const amount = abstractDecimals(currency.amount, asset.decimals, api)
+
+  if (amount <= 0n) {
+    throw new AmountTooLowError('Amount must be a positive number')
+  }
+
+  const resolved = { ...asset, amount }
 
   return { assets: [resolved], asset: resolved }
 }

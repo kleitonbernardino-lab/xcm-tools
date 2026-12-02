@@ -5,6 +5,7 @@ import { describe, expect, it, vi } from 'vitest'
 
 import type { PolkadotApi } from '../../api'
 import { AMOUNT_ALL } from '../../constants'
+import { AmountTooLowError } from '../../errors'
 import type { TDestination } from '../../types'
 import { resolveCurrency } from './resolveCurrency'
 
@@ -140,6 +141,24 @@ describe('resolveCurrency', () => {
       )
     })
 
+    it.each(['-1', '0', -5, 0, 0n, -1n])(
+      'throws AmountTooLowError when an element has non-positive amount (%s)',
+      amount => {
+        expect(() =>
+          resolveCurrency(
+            api,
+            [
+              { symbol: 'USDT', amount },
+              { symbol: 'USDC', amount: 100n }
+            ],
+            USDC,
+            origin,
+            destination
+          )
+        ).toThrow(AmountTooLowError)
+      }
+    )
+
     it('throws when the fee asset matches more than one element', () => {
       expect(() =>
         resolveCurrency(
@@ -189,5 +208,14 @@ describe('resolveCurrency', () => {
         resolveCurrency(api, { symbol: 'UNKNOWN', amount: 1n }, undefined, origin, destination)
       ).toThrow(InvalidCurrencyError)
     })
+
+    it.each(['-1', '0', -5, 0, 0n, -1n])(
+      'throws AmountTooLowError when amount is non-positive (%s)',
+      amount => {
+        expect(() =>
+          resolveCurrency(api, { symbol: 'USDT', amount }, undefined, origin, destination)
+        ).toThrow(AmountTooLowError)
+      }
+    )
   })
 })

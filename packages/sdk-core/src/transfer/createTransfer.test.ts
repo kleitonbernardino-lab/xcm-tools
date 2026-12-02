@@ -10,7 +10,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { PolkadotApi } from '../api'
 import { getSubstrateChainImpl } from '../chains/getChainInstance'
 import type AssetHubPolkadot from '../chains/supported/AssetHubPolkadot'
-import { TX_CLIENT_TIMEOUT_MS } from '../constants'
+import { MIN_AMOUNT, TX_CLIENT_TIMEOUT_MS } from '../constants'
+import { AmountTooLowError } from '../errors'
 import type { TSubstrateTransferOptions } from '../types'
 import {
   abstractDecimals,
@@ -332,6 +333,44 @@ describe('send', () => {
       expect.objectContaining({
         assetInfo: expect.objectContaining({
           location
+        })
+      })
+    )
+  })
+
+  it.each(['-1', '0', -5, 0, 0n, -1n])(
+    'throws AmountTooLowError when amount is non-positive (%s)',
+    async amount => {
+      const options = {
+        api: apiMock,
+        from: 'Acala',
+        to: 'Astar',
+        currency: { symbol: 'TEST', amount },
+        recipient: 'some-address'
+      } as unknown as TSubstrateTransferOptions<unknown, unknown, unknown>
+
+      await expect(createTransfer(options)).rejects.toThrow(AmountTooLowError)
+      await expect(createTransfer(options)).rejects.toThrow('Amount must be a positive number')
+    }
+  )
+
+  it('clamps positive sub-MIN_AMOUNT to MIN_AMOUNT and succeeds', async () => {
+    const options = {
+      api: apiMock,
+      from: 'Acala',
+      to: 'Astar',
+      currency: { symbol: 'TEST', amount: 1n },
+      recipient: 'some-address'
+    } as unknown as TSubstrateTransferOptions<unknown, unknown, unknown>
+
+    const transferSpy = vi.spyOn(originChainMock, 'transfer')
+
+    await createTransfer(options)
+
+    expect(transferSpy).toHaveBeenCalledWith(
+      expect.objectContaining({
+        assetInfo: expect.objectContaining({
+          amount: MIN_AMOUNT
         })
       })
     )
