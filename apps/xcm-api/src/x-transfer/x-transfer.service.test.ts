@@ -427,6 +427,97 @@ describe('XTransferService', () => {
       expect(result[0]).toHaveProperty('wsProviders');
       expect(builderMock.buildAll).toHaveBeenCalled();
     });
+
+    it('should return overridden wsProviders when apiOverrides provides a single endpoint for the chain', async () => {
+      const overrideUrl = 'wss://dot-rpc.stakeworld.io/assethub';
+      const options: XTransferDto = {
+        ...xTransferDto,
+        sender: undefined,
+        options: {
+          apiOverrides: {
+            Acala: overrideUrl,
+          },
+        },
+      };
+
+      const result = await service.generateXcmCalls(options);
+
+      expect(Array.isArray(result)).toBe(true);
+      expect(result).toHaveLength(1);
+      expect(result[0].chain).toBe('Acala');
+      expect(result[0].wsProviders).toEqual([overrideUrl]);
+    });
+
+    it('should return overridden wsProviders when apiOverrides provides an array of endpoints for the chain', async () => {
+      const overrideUrls = [
+        'wss://endpoint1.network',
+        'wss://endpoint2.network',
+      ];
+      const options: XTransferDto = {
+        ...xTransferDto,
+        sender: undefined,
+        options: {
+          apiOverrides: {
+            Acala: overrideUrls,
+          },
+        },
+      };
+
+      const result = await service.generateXcmCalls(options);
+
+      expect(Array.isArray(result)).toBe(true);
+      expect(result).toHaveLength(1);
+      expect(result[0].chain).toBe('Acala');
+      expect(result[0].wsProviders).toEqual(overrideUrls);
+    });
+
+    it('should fall back to default wsProviders when apiOverrides does not include the chain', async () => {
+      const options: XTransferDto = {
+        ...xTransferDto,
+        sender: undefined,
+        options: {
+          apiOverrides: {
+            Hydration: 'wss://hydration-rpc.network',
+          },
+        },
+      };
+
+      const result = await service.generateXcmCalls(options);
+
+      expect(Array.isArray(result)).toBe(true);
+      expect(result).toHaveLength(1);
+      expect(result[0].chain).toBe('Acala');
+      expect(result[0].wsProviders).not.toEqual(['wss://hydration-rpc.network']);
+      expect(result[0].wsProviders.length).toBeGreaterThan(0);
+    });
+
+    it('should call finalBuilder.api.getChainProviders when available and no apiOverrides exist', async () => {
+      const customProviders = ['wss://custom-chain-provider.network'];
+      const getChainProvidersMock = vi.fn().mockReturnValue(customProviders);
+      const originalApi = (builderMock as unknown as { api?: unknown }).api;
+      (
+        builderMock as unknown as {
+          api: { getChainProviders: typeof getChainProvidersMock };
+        }
+      ).api = {
+        getChainProviders: getChainProvidersMock,
+      };
+
+      try {
+        const options: XTransferDto = {
+          ...xTransferDto,
+          sender: undefined,
+        };
+
+        const result = await service.generateXcmCalls(options);
+
+        expect(Array.isArray(result)).toBe(true);
+        expect(result[0].wsProviders).toEqual(customProviders);
+        expect(getChainProvidersMock).toHaveBeenCalledWith('Acala');
+      } finally {
+        (builderMock as unknown as { api?: unknown }).api = originalApi;
+      }
+    });
   });
 
   describe('signAndSubmit', () => {

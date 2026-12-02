@@ -225,16 +225,28 @@ export class XTransferService {
       async (finalBuilder) => {
         const txContexts = await finalBuilder.buildAll();
 
+        const overrides = transfer.options?.apiOverrides;
+
         const response = await Promise.all(
           txContexts.map(async (txContext) => {
             const txData = await txContext.tx.getEncodedData();
             const txHash = toHex(txData);
 
+            const override = overrides?.[txContext.chain];
+            const wsProviders =
+              override !== undefined
+                ? Array.isArray(override)
+                  ? override
+                  : [override]
+                : typeof finalBuilder.api?.getChainProviders === 'function'
+                  ? finalBuilder.api.getChainProviders(txContext.chain)
+                  : getChainProviders(txContext.chain);
+
             return {
               type: txContext.type,
               chain: txContext.chain,
               tx: txHash,
-              wsProviders: getChainProviders(txContext.chain),
+              wsProviders,
             };
           }),
         );
