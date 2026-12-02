@@ -22,6 +22,10 @@ import { compareAddresses, getChain } from '../../utils'
 import { getFeeAssetInfo } from '../../utils/transfer/getFeeAssetInfo'
 
 export const validateCurrency = (currency: TCurrencyInput, feeAsset?: TCurrencyInput) => {
+  if (currency === null || typeof currency !== 'object') {
+    throw new InvalidCurrencyError('Currency must be an object or an array of assets')
+  }
+
   if (Array.isArray(currency)) {
     if (currency.length === 0) {
       throw new InvalidCurrencyError('Overridden assets cannot be empty')
@@ -36,6 +40,13 @@ export const validateCurrency = (currency: TCurrencyInput, feeAsset?: TCurrencyI
         'Overridden assets cannot be used without specifying fee asset'
       )
     }
+  }
+
+  if (
+    feeAsset !== undefined &&
+    (feeAsset === null || typeof feeAsset !== 'object' || Array.isArray(feeAsset))
+  ) {
+    throw new InvalidCurrencyError('Fee asset must be an object')
   }
 }
 

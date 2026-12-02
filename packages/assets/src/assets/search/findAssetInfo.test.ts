@@ -584,4 +584,12 @@ describe('findAssetInfo', () => {
     expect(asset).toHaveProperty('symbol')
     expect(asset).toHaveProperty('assetId')
   })
+
+  it('should safely return null without throwing TypeError when currency is null, undefined, or a non-object', () => {
+    expect(findAssetInfo('Astar', null as any, null)).toBeNull()
+    expect(findAssetInfo('Astar', undefined as any, null)).toBeNull()
+    expect(findAssetInfo('Astar', 'DOT' as any, null)).toBeNull()
+    expect(findAssetInfo('Astar', 123 as any, null)).toBeNull()
+    expect(findAssetInfo('Astar', true as any, null)).toBeNull()
+  })
 })

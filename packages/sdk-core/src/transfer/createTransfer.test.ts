@@ -18,7 +18,7 @@ import {
   validateAddress,
   validateDestinationAddress
 } from '../utils'
-import { createTransfer } from './createTransfer'
+import { createTransfer, resolveTransferParams } from './createTransfer'
 import {
   resolveAsset,
   resolveFeeAsset,
@@ -335,5 +335,20 @@ describe('send', () => {
         })
       })
     )
+  })
+
+  it('should call validateCurrency with currency and feeAsset in resolveTransferParams', () => {
+    const options = {
+      api: apiMock,
+      from: 'Acala',
+      to: 'Astar',
+      currency: { symbol: 'DOT', amount: '100' },
+      feeAsset: { symbol: 'DOT' },
+      recipient: 'some-address'
+    } as TSubstrateTransferOptions<unknown, unknown, unknown>
+
+    resolveTransferParams(options)
+
+    expect(validateCurrency).toHaveBeenCalledWith(options.currency, options.feeAsset)
   })
 })

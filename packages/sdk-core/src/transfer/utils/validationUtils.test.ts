@@ -89,6 +89,58 @@ describe('validateCurrency', () => {
 
     expect(() => validateCurrency(currency)).toThrow('Please provide more than one asset')
   })
+
+  it('should throw InvalidCurrencyError when currency is null, undefined, or not an object', () => {
+    expect(() => validateCurrency(null as unknown as TCurrencyInput)).toThrow(InvalidCurrencyError)
+    expect(() => validateCurrency(null as unknown as TCurrencyInput)).toThrow(
+      'Currency must be an object or an array of assets'
+    )
+
+    expect(() => validateCurrency(undefined as unknown as TCurrencyInput)).toThrow(
+      InvalidCurrencyError
+    )
+    expect(() => validateCurrency(undefined as unknown as TCurrencyInput)).toThrow(
+      'Currency must be an object or an array of assets'
+    )
+
+    expect(() => validateCurrency('DOT' as unknown as TCurrencyInput)).toThrow(
+      InvalidCurrencyError
+    )
+    expect(() => validateCurrency('DOT' as unknown as TCurrencyInput)).toThrow(
+      'Currency must be an object or an array of assets'
+    )
+
+    expect(() => validateCurrency(123 as unknown as TCurrencyInput)).toThrow(
+      InvalidCurrencyError
+    )
+    expect(() => validateCurrency(123 as unknown as TCurrencyInput)).toThrow(
+      'Currency must be an object or an array of assets'
+    )
+  })
+
+  it('should throw InvalidCurrencyError when feeAsset is specified but not an object', () => {
+    const currency = { symbol: 'DOT' } as TCurrencyInput
+
+    expect(() =>
+      validateCurrency(currency, 'DOT' as unknown as TCurrencyInput)
+    ).toThrow(InvalidCurrencyError)
+    expect(() =>
+      validateCurrency(currency, 'DOT' as unknown as TCurrencyInput)
+    ).toThrow('Fee asset must be an object')
+
+    expect(() =>
+      validateCurrency(currency, null as unknown as TCurrencyInput)
+    ).toThrow('Fee asset must be an object')
+
+    expect(() =>
+      validateCurrency(currency, [{ symbol: 'DOT' }] as unknown as TCurrencyInput)
+    ).toThrow('Fee asset must be an object')
+  })
+
+  it('should not throw when currency is a valid object', () => {
+    const currency = { symbol: 'DOT' } as TCurrencyInput
+    expect(() => validateCurrency(currency)).not.toThrow()
+  })
 })
 
 describe('validateFeeAssetSupport', () => {

@@ -38,6 +38,7 @@ export const resolveTransferParams = <TApi, TRes, TSigner, TCustomChain extends 
     sender
   } = options
 
+  validateCurrency(currency, feeAsset)
   validateDestination(origin, destination, api)
   validateTransact(options)
 

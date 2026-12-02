@@ -12,7 +12,7 @@ export const findAssetInfoImpl = <TCustomChain extends string = never>(
   destination?: TChain | TCustomChain | null,
   ctx?: TCustomCtx
 ): TAssetInfo | null => {
-  if (Array.isArray(currency)) {
+  if (currency === null || typeof currency !== 'object' || Array.isArray(currency)) {
     return null
   }
 
