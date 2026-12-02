@@ -1,4 +1,4 @@
-import { deepEqual, isChain, type TChain } from '@paraspell/sdk-common'
+import { deepEqual, isChain } from '@paraspell/sdk-common'
 
 import { CustomAssetConflictError } from '../errors'
 import assetsMapJson from '../maps/assets.json' with { type: 'json' }
@@ -14,13 +14,16 @@ import { canonicalizeLocation } from './normalizeLocation'
 const baseAssetsMap = assetsMapJson as TAssetJsonMap
 
 export const normalizeCustomAssets = (
-  map: TCustomAssetsMap | undefined
+  map: TCustomAssetsMap | undefined,
+  ctx?: Pick<TCustomCtx, 'customChainAssets'>
 ): TCustomAssetsMapNormalized => {
   if (!map) return {}
   const result: TCustomAssetsMapNormalized = {}
   for (const [chain, entries] of Object.entries(map)) {
-    if (!isChain(chain) || !entries || entries.length === 0) continue
-    const base = baseAssetsMap[chain]?.assets ?? []
+    if (!entries || entries.length === 0) continue
+    const base = isChain(chain)
+      ? (baseAssetsMap[chain]?.assets ?? [])
+      : (ctx?.customChainAssets?.[chain]?.assets ?? [])
     const normalized = entries.map(entry => ({
       ...entry,
       location: canonicalizeLocation(entry.location)
@@ -49,7 +52,7 @@ export const mergeCustomAssets = (
 }
 
 export const isCustomAsset = (
-  chain: TChain,
+  chain: string,
   asset: TAssetInfo,
   ctx?: Pick<TCustomCtx, 'customAssets'>
 ): boolean => {

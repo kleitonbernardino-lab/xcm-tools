@@ -83,6 +83,69 @@ describe('normalizeCustomAssets', () => {
     const result = normalizeCustomAssets({ Hydration: [entry] })
     expect(result).toEqual({ Hydration: [entry] })
   })
+
+  it('preserves custom assets for custom chains not in built-in CHAINS', () => {
+    const entry = overlayAsset()
+    const result = normalizeCustomAssets({ CustomPara2000: [entry] })
+    expect(result).toEqual({ CustomPara2000: [entry] })
+  })
+
+  it('throws CustomAssetConflictError when custom asset on custom chain clashes with base asset in ctx', () => {
+    const clashingLoc = { parents: 1, interior: { X1: { Parachain: 2000 } } }
+    const entry = overlayAsset({ location: clashingLoc })
+    const ctx = {
+      customChainAssets: {
+        CustomPara2000: {
+          relaychainSymbol: 'DOT',
+          nativeAssetSymbol: 'ACA',
+          isEVM: false,
+          ss58Prefix: 42,
+          supportsDryRunApi: true,
+          supportsXcmPaymentApi: true,
+          assets: [
+            {
+              symbol: 'ACA',
+              decimals: 12,
+              existentialDeposit: '1000',
+              location: clashingLoc,
+              isNative: true
+            }
+          ]
+        }
+      }
+    }
+    expect(() => normalizeCustomAssets({ CustomPara2000: [entry] }, ctx)).toThrow(
+      CustomAssetConflictError
+    )
+  })
+
+  it('allows colliding entries on custom chain when forceOverride is set', () => {
+    const clashingLoc = { parents: 1, interior: { X1: { Parachain: 2000 } } }
+    const entry = overlayAsset({ location: clashingLoc, forceOverride: true })
+    const ctx = {
+      customChainAssets: {
+        CustomPara2000: {
+          relaychainSymbol: 'DOT',
+          nativeAssetSymbol: 'ACA',
+          isEVM: false,
+          ss58Prefix: 42,
+          supportsDryRunApi: true,
+          supportsXcmPaymentApi: true,
+          assets: [
+            {
+              symbol: 'ACA',
+              decimals: 12,
+              existentialDeposit: '1000',
+              location: clashingLoc,
+              isNative: true
+            }
+          ]
+        }
+      }
+    }
+    const result = normalizeCustomAssets({ CustomPara2000: [entry] }, ctx)
+    expect(result).toEqual({ CustomPara2000: [entry] })
+  })
 })
 
 describe('mergeCustomAssets', () => {
@@ -168,6 +231,11 @@ describe('isCustomAsset', () => {
   it('returns true when an overlay entry matches the asset by location', () => {
     const ctx: TCustomCtx = { customAssets: { Acala: [asset] } }
     expect(isCustomAsset('Acala', asset, ctx)).toBe(true)
+  })
+
+  it('works with custom chain names', () => {
+    const ctx: TCustomCtx = { customAssets: { CustomPara2000: [asset] } }
+    expect(isCustomAsset('CustomPara2000', asset, ctx)).toBe(true)
   })
 
   it('returns false when no overlay entry matches the asset by location', () => {

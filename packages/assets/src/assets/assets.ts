@@ -20,7 +20,9 @@ export const getAssetsObjectImpl = <TCustomChain extends string = never>(
     if (!entry) {
       throw new InvalidCurrencyError(`Custom chain '${chain}' is not registered.`)
     }
-    return entry
+    const overlay = ctx?.customAssets?.[chain]
+    if (!overlay || overlay.length === 0) return entry
+    return { ...entry, assets: mergeCustomAssets(entry.assets, overlay) }
   }
   const base = assetsMap[chain]
   const overlay = ctx?.customAssets?.[chain]

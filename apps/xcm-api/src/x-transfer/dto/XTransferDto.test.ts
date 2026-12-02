@@ -109,3 +109,26 @@ describe('endpoint schemas', () => {
     ).toBe(false);
   });
 });
+
+describe('custom assets schemas', () => {
+  it('accepts customAssets keyed by a custom chain name', () => {
+    const customAsset = {
+      symbol: 'USDT',
+      decimals: 6,
+      location: {
+        parents: 1,
+        interior: {
+          X3: [{ Parachain: 1000 }, { PalletInstance: 50 }, { GeneralIndex: 1984 }],
+        },
+      },
+      existentialDeposit: '10000',
+    };
+    expect(
+      BuilderOptionsSchema.safeParse({
+        customAssets: {
+          CustomPara2000: [customAsset],
+        },
+      }).success,
+    ).toBe(true);
+  });
+});

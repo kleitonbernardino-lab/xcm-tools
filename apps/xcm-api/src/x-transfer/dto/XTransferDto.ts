@@ -51,8 +51,8 @@ export const CustomChainInputSchema = z.object({
   pallets: CustomChainPalletsInputSchema.optional(),
 });
 
-export const CustomAssetsMapSchema = z.partialRecord(
-  z.enum(CHAINS),
+export const CustomAssetsMapSchema = z.record(
+  z.string().min(1),
   z.array(CustomAssetInfoSchema),
 );
 

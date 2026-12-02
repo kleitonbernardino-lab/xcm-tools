@@ -155,6 +155,23 @@ describe('getAssetsObjectImpl with custom ctx', () => {
     expect(result.assets.find(a => a.symbol === 'EXTRA')).toEqual(overlay)
   })
 
+  it('merges customAssets overlay into customChainAssets for custom chains', () => {
+    const overlay: TAssetInfo = {
+      symbol: 'EXTRA',
+      decimals: 6,
+      existentialDeposit: '1000',
+      location: { parents: 1, interior: { X1: { GeneralIndex: '9999' } } }
+    }
+    const ctx: TCustomCtx = {
+      customChainAssets: { MyCustom: customChainAssets },
+      customAssets: { MyCustom: [overlay] }
+    }
+    const result = getAssetsObjectImpl<'MyCustom'>('MyCustom', ctx)
+    expect(result.assets.find(a => a.symbol === 'EXTRA')).toEqual(overlay)
+    expect(result.assets.find(a => a.symbol === 'CUS')).toEqual(customNative)
+    expect(result.assets).toHaveLength(2)
+  })
+
   it('returns the base unchanged when the overlay is an empty array', () => {
     const base = getAssetsObject('Acala')
     const ctx: TCustomCtx = { customAssets: { Acala: [] } }
