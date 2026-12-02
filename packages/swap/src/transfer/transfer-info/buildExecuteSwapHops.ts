@@ -38,7 +38,8 @@ export const buildExecuteSwapHops = async <
   return Promise.all(
     hops.map(async (hop, idx) => {
       const isSwapHop = hop.chain === exchangeChain;
-      const isAfterSwap = exchangeHopIdx >= 0 && idx > exchangeHopIdx;
+      const isAfterSwap =
+        exchangeHopIdx >= 0 ? idx > exchangeHopIdx : originChain === exchangeChain;
       const result = await buildHopInfo({
         api,
         chain: hop.chain,

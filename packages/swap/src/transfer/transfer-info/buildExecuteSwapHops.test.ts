@@ -148,7 +148,7 @@ describe('buildExecuteSwapHops', () => {
     ]);
   });
 
-  it('treats every hop as pre-swap when the exchange chain is not in the hops list', async () => {
+  it('treats every hop as pre-swap when the exchange chain is not in the hops list and origin is not exchange', async () => {
     const hops = [buildHop('AssetHubPolkadot', 1n, dotAsset), buildHop('Darwinia', 2n, dotAsset)];
 
     await buildExecuteSwapHops({
@@ -169,6 +169,30 @@ describe('buildExecuteSwapHops', () => {
     expect(buildHopInfo).toHaveBeenNthCalledWith(
       2,
       expect.objectContaining({ currency: currencyFrom }),
+    );
+  });
+
+  it('uses currencyTo for all hops when origin is the exchange chain and exchange is not in hops', async () => {
+    const hops = [buildHop('AssetHubPolkadot', 1n, usdtAsset), buildHop('Darwinia', 2n, usdtAsset)];
+
+    await buildExecuteSwapHops({
+      api: mockApi,
+      hops,
+      originChain: 'Hydration',
+      exchangeChain: 'Hydration',
+      currencyFrom,
+      currencyTo,
+      sender: 'Alice',
+    });
+
+    expect(buildHopInfo).toHaveBeenCalledTimes(2);
+    expect(buildHopInfo).toHaveBeenNthCalledWith(
+      1,
+      expect.objectContaining({ currency: currencyTo }),
+    );
+    expect(buildHopInfo).toHaveBeenNthCalledWith(
+      2,
+      expect.objectContaining({ currency: currencyTo }),
     );
   });
 
