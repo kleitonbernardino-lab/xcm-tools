@@ -279,6 +279,107 @@ describe('findAssetOnDest', () => {
     expect(result).toEqual(ethereumMyth)
   })
 
+  it('should fall back to resolving by symbol on Snowbridge destination when location lookup misses (ERC-20 local representation)', () => {
+    const currencyInput: TCurrencyInput = { id: '1337' }
+
+    const localUsdcAsset: TAssetInfo = {
+      symbol: 'USDC',
+      assetId: '1337',
+      decimals: 6,
+      existentialDeposit: '1000',
+      location: {
+        parents: 1,
+        interior: {
+          X3: [{ Parachain: 1000 }, { PalletInstance: 50 }, { GeneralIndex: 1337 }]
+        }
+      }
+    }
+
+    const ethereumUsdc: TAssetInfo = {
+      symbol: 'USDC',
+      assetId: '0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48',
+      decimals: 6,
+      existentialDeposit: '1',
+      location: {
+        parents: 2,
+        interior: {
+          X2: [
+            { GlobalConsensus: { Ethereum: { chainId: 1n } } },
+            {
+              AccountKey20: {
+                network: null,
+                key: '0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48'
+              }
+            }
+          ]
+        }
+      }
+    }
+
+    vi.mocked(findAssetInfoOrThrowImpl).mockReturnValueOnce(localUsdcAsset)
+    vi.mocked(findAssetInfoImpl)
+      .mockReturnValueOnce(null) // location lookup misses
+      .mockReturnValueOnce(ethereumUsdc) // symbol fallback succeeds
+
+    const result = findAssetInfoOnDest('AssetHubPolkadot', 'Ethereum', currencyInput)
+
+    expect(findAssetInfoImpl).toHaveBeenNthCalledWith(
+      1,
+      'Ethereum',
+      { location: localUsdcAsset.location },
+      null,
+      undefined
+    )
+    expect(findAssetInfoImpl).toHaveBeenNthCalledWith(
+      2,
+      'Ethereum',
+      { symbol: 'USDC' },
+      null,
+      undefined
+    )
+    expect(result).toEqual(ethereumUsdc)
+  })
+
+  it('should return null on Snowbridge destination when both location and symbol lookup miss', () => {
+    const currencyInput: TCurrencyInput = { id: '99999' }
+
+    const unknownAsset: TAssetInfo = {
+      symbol: 'UNKNOWN',
+      assetId: '99999',
+      decimals: 12,
+      existentialDeposit: '1000',
+      location: {
+        parents: 1,
+        interior: {
+          X3: [{ Parachain: 1000 }, { PalletInstance: 50 }, { GeneralIndex: 99999 }]
+        }
+      }
+    }
+
+    vi.mocked(findAssetInfoOrThrowImpl).mockReturnValueOnce(unknownAsset)
+    vi.mocked(findAssetInfoImpl)
+      .mockReturnValueOnce(null) // location lookup misses
+      .mockReturnValueOnce(null) // symbol lookup misses
+
+    const result = findAssetInfoOnDest('AssetHubPolkadot', 'Ethereum', currencyInput)
+
+    expect(findAssetInfoImpl).toHaveBeenNthCalledWith(
+      1,
+      'Ethereum',
+      { location: unknownAsset.location },
+      null,
+      undefined
+    )
+    expect(findAssetInfoImpl).toHaveBeenNthCalledWith(
+      2,
+      'Ethereum',
+      { symbol: 'UNKNOWN' },
+      null,
+      undefined
+    )
+    expect(result).toBeNull()
+  })
+
   it('should use provided origin asset instead of resolving when available', () => {
     const currencyInput: TCurrencyInput = { symbol: mockAssetSymbol }
 

@@ -72,7 +72,22 @@ const resolveAssetOnDest = <TCustomChain extends string = never>(
     if (match) return match
   }
 
-  return findAssetInfoImpl(destination, { location: resolvedOriginAsset.location }, null, ctx)
+  const locationMatch = findAssetInfoImpl(
+    destination,
+    { location: resolvedOriginAsset.location },
+    null,
+    ctx
+  )
+  if (locationMatch) return locationMatch
+
+  // For Snowbridge transfers where origin holds a local pallet asset representation
+  // (e.g. AssetHubPolkadot USDC id 1337 or USDt id 1984), location won't match Ethereum's ERC-20
+  // contract address, so fall back to resolving by symbol.
+  if (isSb) {
+    return findAssetInfoImpl(destination, { symbol: resolvedOriginAsset.symbol }, null, ctx)
+  }
+
+  return null
 }
 
 export const findAssetInfoOnDestImpl = <TCustomChain extends string = never>(
