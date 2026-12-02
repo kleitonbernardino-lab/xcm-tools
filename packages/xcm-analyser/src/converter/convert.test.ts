@@ -127,6 +127,44 @@ describe('convert', () => {
     expect(result).toBe('./AccountKey20(null, 0x123)');
   });
 
+  it('should convert location to URL when account junctions omit network', () => {
+    const locationWithAccountId32: Location = {
+      parents: 0,
+      interior: {
+        X1: {
+          AccountId32: {
+            id: '0x123',
+          },
+        },
+      },
+    };
+    expect(convertLocationToUrl(locationWithAccountId32)).toBe('./AccountId32(null, 0x123)');
+
+    const locationWithAccountIndex64: Location = {
+      parents: 0,
+      interior: {
+        X1: {
+          AccountIndex64: {
+            index: '100',
+          },
+        },
+      },
+    };
+    expect(convertLocationToUrl(locationWithAccountIndex64)).toBe('./AccountIndex64(null, 100)');
+
+    const locationWithAccountKey20: Location = {
+      parents: 0,
+      interior: {
+        X1: {
+          AccountKey20: {
+            key: '0x123',
+          },
+        },
+      },
+    };
+    expect(convertLocationToUrl(locationWithAccountKey20)).toBe('./AccountKey20(null, 0x123)');
+  });
+
   it('should convert location to URL with GeneralKey interior', () => {
     const location: Location = {
       parents: 0,

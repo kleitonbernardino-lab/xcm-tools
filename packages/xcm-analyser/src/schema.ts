@@ -91,7 +91,7 @@ export const GlobalConsensusNetworkSchema = z.union([
   }),
 ]);
 
-export const NetworkId = GlobalConsensusNetworkSchema.nullable();
+export const NetworkId = GlobalConsensusNetworkSchema.nullable().default(null);
 
 export const JunctionParachain = z.strictObject({ Parachain: Uint32 });
 

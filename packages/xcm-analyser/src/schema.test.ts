@@ -514,6 +514,59 @@ describe('InteriorSchema', () => {
         JunctionAccountId32.safeParse({ AccountId32: { network, id: '0x1234' } }).success,
       ).toBe(false);
     });
+
+    it('accepts account junctions without network and defaults network to null', () => {
+      const parsedAccountId32 = JunctionAccountId32.parse({ AccountId32: { id: '0x1234' } });
+      expect(parsedAccountId32).toEqual({ AccountId32: { network: null, id: '0x1234' } });
+
+      const parsedAccountIndex64 = JunctionAccountIndex64.parse({
+        AccountIndex64: { index: 1n },
+      });
+      expect(parsedAccountIndex64).toEqual({ AccountIndex64: { network: null, index: 1n } });
+
+      const parsedAccountKey20 = JunctionAccountKey20.parse({ AccountKey20: { key: '0x1234' } });
+      expect(parsedAccountKey20).toEqual({ AccountKey20: { network: null, key: '0x1234' } });
+    });
+
+    it('accepts account junctions with undefined network and defaults network to null', () => {
+      const parsedAccountId32 = JunctionAccountId32.parse({
+        AccountId32: { network: undefined, id: '0x1234' },
+      });
+      expect(parsedAccountId32).toEqual({ AccountId32: { network: null, id: '0x1234' } });
+
+      const parsedAccountIndex64 = JunctionAccountIndex64.parse({
+        AccountIndex64: { network: undefined, index: 1n },
+      });
+      expect(parsedAccountIndex64).toEqual({ AccountIndex64: { network: null, index: 1n } });
+
+      const parsedAccountKey20 = JunctionAccountKey20.parse({
+        AccountKey20: { network: undefined, key: '0x1234' },
+      });
+      expect(parsedAccountKey20).toEqual({ AccountKey20: { network: null, key: '0x1234' } });
+    });
+
+    it('accepts Location with account junctions omitting network', () => {
+      const parsed = LocationSchema.parse({
+        parents: 0,
+        interior: {
+          X3: [
+            { Parachain: 1000 },
+            { AccountId32: { id: '0x1234' } },
+            { AccountKey20: { key: '0xabcd' } },
+          ],
+        },
+      });
+      expect(parsed).toEqual({
+        parents: 0,
+        interior: {
+          X3: [
+            { Parachain: 1000 },
+            { AccountId32: { network: null, id: '0x1234' } },
+            { AccountKey20: { network: null, key: '0xabcd' } },
+          ],
+        },
+      });
+    });
   });
 
   describe('JunctionPlurality body variants', () => {

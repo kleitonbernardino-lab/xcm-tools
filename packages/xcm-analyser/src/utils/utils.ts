@@ -1,8 +1,10 @@
 import { LocationSchema } from '../schema';
 import type { Junction, ParsedLocation, TJunctionPlurality, TNetworkId } from '../types';
 
-const convertNetworkToReadable = (network: TNetworkId): string => {
-  if (network === null || typeof network === 'string') return String(network);
+const convertNetworkToReadable = (network?: TNetworkId): string => {
+  if (network === null || network === undefined || typeof network === 'string') {
+    return String(network ?? null);
+  }
   if ('ByGenesis' in network) {
     return `ByGenesis(${network.ByGenesis})`;
   }
