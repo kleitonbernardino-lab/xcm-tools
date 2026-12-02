@@ -53,6 +53,25 @@ describe('getChainProviders', () => {
     expect(result).toEqual(['https://dwellir.com', 'https://onfinality.com', 'https://other.com'])
   })
 
+  it('should not mutate the providers array in the chain config in place', () => {
+    const mockChain: TSubstrateChain = 'Acala'
+    const providers = [
+      { name: 'OnFinality', endpoint: 'https://onfinality.com' },
+      { name: 'Dwellir', endpoint: 'https://dwellir.com' },
+      { name: 'Other', endpoint: 'https://other.com' }
+    ]
+    vi.mocked(getChainConfigImpl).mockReturnValue({
+      ...chainConfig,
+      providers
+    })
+
+    const result = getChainProviders(mockChain)
+    expect(result).toEqual(['https://dwellir.com', 'https://onfinality.com', 'https://other.com'])
+    expect(providers[0].name).toBe('OnFinality')
+    expect(providers[1].name).toBe('Dwellir')
+    expect(providers[2].name).toBe('Other')
+  })
+
   it('should keep the original provider order for Hydration', () => {
     const mockChain: TSubstrateChain = 'Hydration'
     vi.mocked(getChainConfigImpl).mockReturnValue({
