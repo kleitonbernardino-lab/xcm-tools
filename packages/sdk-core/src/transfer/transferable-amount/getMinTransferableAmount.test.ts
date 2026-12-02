@@ -80,8 +80,8 @@ describe('getMinTransferableAmountInternal', () => {
     vi.mocked(isAssetEqual).mockImplementation((a, b) => a?.symbol === b?.symbol)
     vi.mocked(resolveFeeAsset).mockReturnValue(undefined)
     vi.mocked(dryRunInternal).mockResolvedValue({ success: true } as TDryRunResult)
-    vi.mocked(isAssetEqual).mockImplementation((a, b) => a?.symbol === b?.symbol)
     isAssetXcEqualSpy.mockImplementation((a, b) => a.asset?.symbol === b.asset?.symbol)
+    buildInternal.mockResolvedValue({})
   })
 
   it('returns per-asset min amounts in input order for currency arrays', async () => {
@@ -351,6 +351,30 @@ describe('getMinTransferableAmountInternal', () => {
 
     expect(result).toBe(0n)
     expect(dryRunInternal).not.toHaveBeenCalled()
+  })
+
+  it('excludes BridgeHub hop fee and origin fee on Snowbridge route (AssetHubPolkadot -> Ethereum)', async () => {
+    const dotAsset = { symbol: 'DOT', decimals: 10, existentialDeposit: '0' } as TAssetInfo
+    mockResolvedAsset(dotAsset)
+    findNativeAssetInfoOrThrowSpy.mockReturnValue(dotAsset)
+    findAssetOnDestOrThrowSpy.mockReturnValue(dotAsset)
+    vi.mocked(getAssetBalanceInternal).mockResolvedValue(1000n)
+    vi.mocked(usesOriginFeeAsset).mockReturnValue(true)
+
+    vi.mocked(getXcmFee).mockResolvedValue({
+      origin: { asset: dotAsset, fee: 311197060n },
+      hops: [{ chain: 'BridgeHubPolkadot', result: { asset: dotAsset, fee: 16424043899n } }],
+      destination: { asset: dotAsset, fee: 0n }
+    } as unknown as TGetXcmFeeResult)
+
+    const out = await mod.getMinTransferableAmountInternal({
+      ...baseOptions,
+      origin: 'AssetHubPolkadot',
+      destination: 'Ethereum'
+    })
+
+    // BridgeHub hop fee (1.64 DOT) and origin fee (0.031 DOT) are not added to minimum transferable amount
+    expect(out).toBe(1n)
   })
 })
 

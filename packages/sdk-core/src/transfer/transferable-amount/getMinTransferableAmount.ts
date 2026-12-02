@@ -1,4 +1,5 @@
 import type { TCurrencyInputWithAmount, TSingleCurrencyInputWithAmount } from '@paraspell/assets'
+import { isBridge } from '@paraspell/sdk-common'
 
 import { getAssetBalanceInternal } from '../../balance'
 import { AmountTooLowError } from '../../errors'
@@ -84,13 +85,17 @@ export const getMinTransferableAmountInternal = async <
         result.origin.asset
       )
 
-      const originFee = isOriginFeeAsset ? result.origin.fee : 0n
+      const isBridgeRoute = isBridge(origin, destination)
+      const originFee = isOriginFeeAsset && !isBridgeRoute ? result.origin.fee : 0n
 
       const originChainAsset = { chain: origin, asset }
 
       const hopFeeTotal = result.hops.reduce(
         (acc, { chain, result: { asset: hopAsset, fee } }) =>
-          api.isAssetXcEqual(originChainAsset, { chain, asset: hopAsset }) ? acc + fee : acc,
+          !chain?.startsWith('BridgeHub') &&
+          api.isAssetXcEqual(originChainAsset, { chain, asset: hopAsset })
+            ? acc + fee
+            : acc,
         0n
       )
 

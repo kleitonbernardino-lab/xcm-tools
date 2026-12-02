@@ -1,5 +1,5 @@
 import { getNativeAssetSymbol, isSymbolMatch } from '@paraspell/assets'
-import { isSubstrateBridge } from '@paraspell/sdk-common'
+import { isBridge, isSubstrateBridge } from '@paraspell/sdk-common'
 
 import { getAssetBalanceInternal, getBalanceInternal } from '../../balance'
 import { UnableToComputeError } from '../../errors'
@@ -33,7 +33,8 @@ export const buildDestInfo = async <TApi, TRes, TSigner, TCustomChain extends st
     asset: destAsset
   })
 
-  const destAmount = isOriginFeeAsset ? currency.amount - originFee : currency.amount
+  const isBridgeRoute = isBridge(origin, destination)
+  const destAmount = isOriginFeeAsset && !isBridgeRoute ? currency.amount - originFee : currency.amount
 
   const destFeeAssetEqual = isSymbolMatch(destFeeDetail.asset.symbol, destAsset.symbol)
   const effectiveDestFee = paysDestFee && destFeeAssetEqual ? (destFeeDetail.fee as bigint) : 0n

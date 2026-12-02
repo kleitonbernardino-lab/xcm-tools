@@ -348,4 +348,67 @@ describe('buildDestInfo', () => {
     const expectedFeeBalanceAfter = nativeBalanceForFee - (options.destFeeDetail.fee ?? 0n)
     expect(result.xcmFee.balanceAfter).toBe(expectedFeeBalanceAfter)
   })
+
+  describe('Snowbridge routes (AssetHub to Ethereum)', () => {
+    let sbBase: TBuildDestInfoOptions<unknown, unknown, unknown>
+
+    beforeEach(() => {
+      sbBase = {
+        ...baseOptions,
+        api: mockApi,
+        origin: 'AssetHubPolkadot',
+        destination: 'Ethereum'
+      }
+    })
+
+    it('calculates receivedAmount equal to transferred amount without deducting originFee', async () => {
+      vi.spyOn(mockApi, 'findAssetOnDestOrThrow').mockReturnValue({
+        symbol: 'DOT',
+        assetId: 'dotAssetId',
+        decimals: 10,
+        location: LOCATION,
+        existentialDeposit: '0'
+      })
+      const options = {
+        ...sbBase,
+        originFee: 311197060n,
+        isOriginFeeAsset: true,
+        totalHopFee: 0n,
+        destFeeDetail: {
+          fee: 0n,
+          asset: { symbol: 'DOT' }
+        } as TXcmFeeDetail,
+        currency: { symbol: 'DOT', amount: 5000000000n } as WithAmount<TCurrencyCore>,
+        bridgeFee: 16424043899n
+      }
+      const result = await buildDestInfo(options)
+      expect(result.receivedCurrency.receivedAmount).toBe(options.currency.amount)
+      expect(result.receivedCurrency.sufficient).toBe(true)
+      expect(result.receivedCurrency.balanceAfter).toBe(DEFAULT_BALANCE + options.currency.amount)
+    })
+
+    it('returns UnableToComputeError when destbalanceAfterResult is UnableToComputeError', async () => {
+      vi.spyOn(mockApi, 'findAssetOnDestOrThrow').mockReturnValue({
+        symbol: 'DOT',
+        assetId: 'dotAssetId',
+        decimals: 10,
+        location: LOCATION,
+        existentialDeposit: '0'
+      })
+      const options = {
+        ...sbBase,
+        originFee: 311197060n,
+        isOriginFeeAsset: true,
+        paysDestFee: true,
+        destFeeDetail: {
+          fee: 100n,
+          feeType: 'paymentInfo',
+          asset: { symbol: 'ETH' }
+        } as TXcmFeeDetail,
+        currency: { symbol: 'DOT', amount: 5000000000n } as WithAmount<TCurrencyCore>
+      }
+      const result = await buildDestInfo(options)
+      expect(result.receivedCurrency.receivedAmount).toBeInstanceOf(UnableToComputeError)
+    })
+  })
 })
