@@ -41,7 +41,11 @@ export const selectBestExchangeCommon = async <
 ): Promise<ExchangeChain> => {
   const { api, from, exchange, to, currencyFrom, currencyTo } = options;
 
-  const assetFromOrigin = from ? findAssetInfo(from, currencyFrom) : undefined;
+  const assetFromOrigin = from
+    ? api?.findAssetInfo
+      ? api.findAssetInfo(from, currencyFrom)
+      : findAssetInfo(from, currencyFrom)
+    : undefined;
 
   if (from && !assetFromOrigin) {
     throw new RoutingResolutionError(
@@ -71,9 +75,13 @@ export const selectBestExchangeCommon = async <
     const originSpecified = from && from !== dex.chain;
     const destinationSpecified = to && to !== dex.chain;
 
+    const customCtx = api?._customCtx;
+
     const assetFromExchange =
       originSpecified && assetFromOrigin
-        ? getExchangeAssetByOriginAsset(from, dex.chain, assetFromOrigin)
+        ? customCtx
+          ? getExchangeAssetByOriginAsset(from, dex.chain, assetFromOrigin, customCtx)
+          : getExchangeAssetByOriginAsset(from, dex.chain, assetFromOrigin)
         : getExchangeAsset(dex.chain, currencyFrom);
 
     if (!assetFromExchange) {
@@ -86,11 +94,14 @@ export const selectBestExchangeCommon = async <
       continue;
     }
 
-    if (
-      destinationSpecified &&
-      !getSupportedAssetsImpl(dex.chain, to).some((asset) => isAssetEqual(asset, assetTo))
-    ) {
-      continue;
+    if (destinationSpecified && to) {
+      const supportedDestAssets = customCtx
+        ? getSupportedAssetsImpl(dex.chain, to, customCtx)
+        : getSupportedAssetsImpl(dex.chain, to);
+
+      if (!supportedDestAssets.some((asset) => isAssetEqual(asset, assetTo))) {
+        continue;
+      }
     }
 
     triedAnyExchange = true;

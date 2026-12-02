@@ -244,4 +244,46 @@ describe('selectBestExchangeCommon', () => {
 
     expect(computeAmountOut).not.toHaveBeenCalled();
   });
+
+  it('uses api.findAssetInfo and passes api._customCtx to getExchangeAssetByOriginAsset and getSupportedAssetsImpl', async () => {
+    const customCtx = { customAssets: {} } as unknown as PolkadotApi<
+      unknown,
+      unknown,
+      unknown
+    >['_customCtx'];
+
+    const findAssetInfo = vi.fn().mockReturnValue(asset1);
+    const mockApiWithCtx = {
+      getConfig: () => undefined,
+      _customCtx: customCtx,
+      findAssetInfo,
+    } as unknown as PolkadotApi<unknown, unknown, unknown>;
+
+    const options = {
+      ...baseOptions,
+      api: mockApiWithCtx,
+      exchange: ['ex1' as unknown as TExchangeChain],
+    };
+
+    vi.mocked(getExchangeAssetByOriginAsset).mockReturnValue(asset1);
+    vi.mocked(getExchangeAsset).mockReturnValue(asset2);
+    vi.mocked(getSupportedAssetsImpl).mockReturnValue([asset2]);
+
+    const fakeDex = { chain: 'ex1', exchangeChain: 'ex1Ex' } as unknown as ExchangeChain;
+    vi.mocked(createExchangeInstance).mockReturnValue(fakeDex);
+
+    const computeAmountOut = vi.fn().mockResolvedValue(100n);
+
+    const bestExchange = await selectBestExchangeCommon(options, undefined, computeAmountOut);
+
+    expect(bestExchange).toBe(fakeDex);
+    expect(findAssetInfo).toHaveBeenCalledWith(options.from, options.currencyFrom);
+    expect(getExchangeAssetByOriginAsset).toHaveBeenCalledWith(
+      options.from,
+      'ex1',
+      asset1,
+      customCtx,
+    );
+    expect(getSupportedAssetsImpl).toHaveBeenCalledWith('ex1', options.to, customCtx);
+  });
 });

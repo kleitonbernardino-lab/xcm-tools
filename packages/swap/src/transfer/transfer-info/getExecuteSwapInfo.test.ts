@@ -339,4 +339,32 @@ describe('getExecuteSwapInfo', () => {
 
     expect(getSwapExecuteXcmFee).toHaveBeenCalledWith(dex, baseOptions, false);
   });
+
+  it('uses api.findAssetInfoOrThrow when provided on api with origin', async () => {
+    const customOriginAsset = {
+      symbol: 'CUSTOM',
+      decimals: 12,
+      existentialDeposit: '1000',
+      location: { parents: 1, interior: 'Here' },
+    } as TAssetInfo;
+
+    const findAssetInfoOrThrow = vi.fn().mockReturnValue(customOriginAsset);
+    const mockApiWithFind = {
+      findAssetInfoOrThrow,
+    } as unknown as PolkadotApi<unknown, unknown, unknown>;
+
+    const optionsWithOrigin = {
+      ...baseOptions,
+      api: mockApiWithFind,
+      origin: { api: mockApiWithFind, chain: 'Acala', assetFrom: customOriginAsset },
+    } as typeof baseOptions;
+
+    await getExecuteSwapInfo(dex, optionsWithOrigin);
+
+    expect(findAssetInfoOrThrow).toHaveBeenCalledWith(
+      'Acala',
+      baseOptions.currencyFrom,
+      'Hydration',
+    );
+  });
 });

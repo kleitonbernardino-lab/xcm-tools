@@ -47,7 +47,9 @@ export const getExecuteSwapInfo = async <TApi, TRes, TSigner, TCustomChain exten
   const recipientAddress = recipient ?? sender;
 
   const originAsset = origin
-    ? findAssetInfoOrThrow(originChain, currencyFrom, destChain)
+    ? api?.findAssetInfoOrThrow
+      ? api.findAssetInfoOrThrow(originChain, currencyFrom, destChain)
+      : findAssetInfoOrThrow(originChain, currencyFrom, destChain)
     : exchange.assetFrom;
 
   const { selectedCurrency, xcmFee: originXcmFee } = await buildOriginInfo({

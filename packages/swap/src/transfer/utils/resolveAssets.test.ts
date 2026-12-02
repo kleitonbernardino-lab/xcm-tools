@@ -1,8 +1,8 @@
+import type { PolkadotApi, TAssetInfo } from '@paraspell/sdk-core';
 import {
   findAssetInfo,
   findAssetInfoOrThrow,
   getSupportedAssetsImpl,
-  type TAssetInfo,
 } from '@paraspell/sdk-core';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -341,5 +341,113 @@ describe('resolveAssets', () => {
       feeAssetFromOrigin: mockFeeAssetFromOrigin,
       feeAssetFromExchange: undefined,
     });
+  });
+
+  it('uses api.findAssetInfo and passes api._customCtx to getExchangeAssetByOriginAsset and getSupportedAssetsImpl', () => {
+    const customCtx = { customAssets: {} } as unknown as PolkadotApi<
+      unknown,
+      unknown,
+      unknown
+    >['_customCtx'];
+    const mockCustomOriginAsset = { symbol: 'CUSTOM_ORIGIN', decimals: 18 } as TAssetInfo;
+    const mockCustomExchangeAsset = { symbol: 'CUSTOM_EXCHANGE', decimals: 18 } as TAssetInfo;
+    const mockCustomDestAsset = { symbol: 'CUSTOM_DEST', decimals: 18 } as TAssetInfo;
+
+    const findAssetInfo = vi.fn().mockReturnValue(mockCustomOriginAsset);
+    const mockApiWithCtx = {
+      _customCtx: customCtx,
+      findAssetInfo,
+      findAssetInfoOrThrow: vi.fn(),
+    } as unknown as PolkadotApi<unknown, unknown, unknown>;
+
+    const options = {
+      api: mockApiWithCtx,
+      from: 'Astar',
+      to: 'Acala',
+      currencyFrom: { symbol: 'CUSTOM_ORIGIN' },
+      currencyTo: { symbol: 'CUSTOM_DEST' },
+    } as unknown as Parameters<typeof resolveAssets>[1];
+
+    vi.mocked(getExchangeAssetByOriginAsset).mockReturnValue(mockCustomExchangeAsset);
+    vi.mocked(getExchangeAsset).mockReturnValue(mockCustomDestAsset);
+    vi.mocked(getSupportedAssetsImpl).mockReturnValue([mockCustomDestAsset]);
+
+    const result = resolveAssets(dex, options);
+
+    expect(findAssetInfo).toHaveBeenCalledWith(
+      'Astar',
+      options.currencyFrom,
+      dex.chain,
+    );
+    expect(getExchangeAssetByOriginAsset).toHaveBeenCalledWith(
+      'Astar',
+      dex.chain,
+      mockCustomOriginAsset,
+      customCtx,
+    );
+    expect(getSupportedAssetsImpl).toHaveBeenCalledWith(dex.chain, 'Acala', customCtx);
+    expect(result).toEqual({
+      assetFromOrigin: mockCustomOriginAsset,
+      assetFromExchange: mockCustomExchangeAsset,
+      assetTo: mockCustomDestAsset,
+    });
+  });
+
+  it('uses api.findAssetInfoOrThrow with custom fee asset when feeAsset is specified', () => {
+    const customCtx = { customAssets: {} } as unknown as PolkadotApi<
+      unknown,
+      unknown,
+      unknown
+    >['_customCtx'];
+    const feeLocation = { parents: 1, interior: { X1: { PalletInstance: 99 } } };
+    const mockBtcOrigin = { symbol: 'BTC', decimals: 8 } as TAssetInfo;
+    const mockCustomFeeAsset = {
+      symbol: 'CUSTOM_FEE',
+      decimals: 18,
+      location: feeLocation,
+      isFeeAsset: true,
+    } as TAssetInfo;
+
+    const findAssetInfoOrThrow = vi.fn().mockReturnValue(mockCustomFeeAsset);
+    const mockApiWithCtx = {
+      _customCtx: customCtx,
+      findAssetInfo: vi.fn().mockImplementation((_chain: string, curr: unknown) => {
+        const symbol =
+          typeof curr === 'object' && curr !== null && 'symbol' in curr
+            ? (curr as { symbol: string }).symbol
+            : undefined;
+        if (symbol === 'BTC') return mockBtcOrigin;
+        if (symbol === 'CUSTOM_FEE') return mockCustomFeeAsset;
+        return null;
+      }),
+      findAssetInfoOrThrow,
+    } as unknown as PolkadotApi<unknown, unknown, unknown>;
+
+    const options = {
+      api: mockApiWithCtx,
+      from: 'Astar',
+      currencyFrom: { symbol: 'BTC' },
+      currencyTo: { symbol: 'ETH' },
+      feeAsset: { symbol: 'CUSTOM_FEE' },
+    } as unknown as Parameters<typeof resolveAssets>[1];
+
+    vi.mocked(getExchangeAssetByOriginAsset).mockImplementation((_from, _dexChain, asset) => {
+      if (asset.symbol === 'BTC') return mockAssetFromExchange;
+      if (asset.symbol === 'CUSTOM_FEE') return mockCustomFeeAsset;
+      return undefined;
+    });
+    vi.mocked(getExchangeAsset).mockImplementation((_exchangeChain, currency) => {
+      if ('symbol' in currency && currency.symbol === 'ETH') return mockAssetTo;
+      return null;
+    });
+
+    const result = resolveAssets(dex, options);
+
+    expect(findAssetInfoOrThrow).toHaveBeenCalledWith(
+      'Astar',
+      { location: feeLocation },
+      null,
+    );
+    expect(result.feeAssetFromOrigin).toEqual(mockCustomFeeAsset);
   });
 });
