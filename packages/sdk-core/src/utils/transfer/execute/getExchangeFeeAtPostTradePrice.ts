@@ -10,6 +10,7 @@ const scaleFeeToPostTradePrice = (
 ) => {
   const spotToAverageNumerator = nativeForFee * soldAmount
   const spotToAverageDenominator = fee * nativeForSoldAmount
+  if (spotToAverageDenominator === 0n) return fee
   const postTradeFee =
     (fee * spotToAverageNumerator * spotToAverageNumerator) /
     (spotToAverageDenominator * spotToAverageDenominator)
@@ -50,6 +51,8 @@ export const getExchangeFeeAtPostTradePrice = async <
   if (!isOnwardFeeTakenFromSoldAsset) return exchangeFee
 
   const soldAmount = assetInfoFrom.amount - originReserveFee - exchangeFee
+
+  if (soldAmount <= 0n) return exchangeFee
 
   const [nativeForFee, nativeForSoldAmount] = await Promise.all([
     calculateMinAmountOut(exchangeFee, nativeAsset, '0'),

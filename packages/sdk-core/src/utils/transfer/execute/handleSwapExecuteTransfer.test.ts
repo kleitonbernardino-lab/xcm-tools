@@ -182,6 +182,35 @@ describe('handleSwapExecuteTransfer', () => {
     expect(calculateMinAmountOut).toHaveBeenLastCalledWith(1588n)
   })
 
+  it('throws AmountTooLowError instead of quoting a non-positive sold amount when extracted fees exceed amount', async () => {
+    vi.mocked(isAssetEqual).mockReturnValue(false)
+    const exchangeChain = 'AssetHubPolkadot'
+    const dryRun = {
+      origin: { success: true, fee: 100n },
+      hops: [
+        { chain: ORIGIN_CHAIN, result: { success: true, fee: 1000n } },
+        { chain: exchangeChain, result: { success: true, fee: 1000n } },
+        { chain: DEST_CHAIN, result: { success: false, dryRunError: { reason: 'TooExpensive' } } }
+      ]
+    } as unknown as TDryRunResult
+    vi.spyOn(dryRunModule, 'dryRunInternal').mockResolvedValue(dryRun)
+
+    const calculateMinAmountOut = vi.fn((amount: bigint) => {
+      if (amount <= 0n) {
+        throw new RoutingResolutionError('Swap failed: Pool not found (non-positive sold amount)')
+      }
+      return Promise.resolve(1500n)
+    })
+
+    await expect(
+      handleSwapExecuteTransfer({
+        ...baseOptions,
+        exchangeChain,
+        calculateMinAmountOut
+      })
+    ).rejects.toThrow(AmountTooLowError)
+  })
+
   it('builds the transfer when only a chain after the exchange lacks fees in the dummy dry run', async () => {
     const dryRun = {
       origin: { success: true, fee: 500n },
