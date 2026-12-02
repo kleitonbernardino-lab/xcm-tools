@@ -149,12 +149,16 @@ describe('buildDestInfo', () => {
   })
 
   describe('AssetHub to AssetHub routes', () => {
-    const ahToAhBase = {
-      ...baseOptions,
-      api: mockApi,
-      origin: 'AssetHubPolkadot',
-      destination: 'AssetHubKusama'
-    } as TBuildDestInfoOptions<unknown, unknown, unknown>
+    let ahToAhBase: TBuildDestInfoOptions<unknown, unknown, unknown>
+
+    beforeEach(() => {
+      ahToAhBase = {
+        ...baseOptions,
+        api: mockApi,
+        origin: 'AssetHubPolkadot',
+        destination: 'AssetHubKusama'
+      }
+    })
 
     it('calculates receivedAmount for native asset transfer with bridgeFee', async () => {
       vi.spyOn(mockApi, 'findAssetOnDestOrThrow').mockReturnValue({
@@ -181,8 +185,65 @@ describe('buildDestInfo', () => {
         bridgeFee: 30000000n
       }
       const result = await buildDestInfo(options)
-      const expectedReceived = options.currency.amount - options.originFee - options.bridgeFee
+      const expectedReceived = options.currency.amount - (options.destFeeDetail.fee as bigint)
       expect(result.receivedCurrency.receivedAmount).toBe(expectedReceived)
+    })
+
+    it('calculates receivedAmount without deducting dest fee when fee asset differs', async () => {
+      vi.spyOn(mockApi, 'findAssetOnDestOrThrow').mockReturnValue({
+        symbol: 'DOT',
+        assetId: 'dotAssetId',
+        decimals: 10,
+        location: LOCATION,
+        existentialDeposit: DEFAULT_ED
+      })
+      vi.mocked(getNativeAssetSymbol).mockImplementation(chain => {
+        if (chain === ahToAhBase.origin) return 'DOT'
+        return 'KSM'
+      })
+      const options = {
+        ...ahToAhBase,
+        api: mockApi,
+        originFee: 50000000n,
+        totalHopFee: 0n,
+        destFeeDetail: {
+          fee: DEFAULT_FEE,
+          asset: { symbol: 'KSM' }
+        } as TXcmFeeDetail,
+        currency: { symbol: 'DOT', amount: DEFAULT_AMOUNT } as WithAmount<TCurrencyCore>,
+        bridgeFee: 30000000n
+      }
+      const result = await buildDestInfo(options)
+      expect(result.receivedCurrency.receivedAmount).toBe(options.currency.amount)
+    })
+
+    it('calculates receivedAmount without deducting dest fee when paysDestFee is false', async () => {
+      vi.spyOn(mockApi, 'findAssetOnDestOrThrow').mockReturnValue({
+        symbol: 'DOT',
+        assetId: 'dotAssetId',
+        decimals: 10,
+        location: LOCATION,
+        existentialDeposit: DEFAULT_ED
+      })
+      vi.mocked(getNativeAssetSymbol).mockImplementation(chain => {
+        if (chain === ahToAhBase.origin) return 'DOT'
+        return 'KSM'
+      })
+      const options = {
+        ...ahToAhBase,
+        api: mockApi,
+        originFee: 50000000n,
+        paysDestFee: false,
+        totalHopFee: 0n,
+        destFeeDetail: {
+          fee: DEFAULT_FEE,
+          asset: { symbol: 'DOT' }
+        } as TXcmFeeDetail,
+        currency: { symbol: 'DOT', amount: DEFAULT_AMOUNT } as WithAmount<TCurrencyCore>,
+        bridgeFee: 30000000n
+      }
+      const result = await buildDestInfo(options)
+      expect(result.receivedCurrency.receivedAmount).toBe(options.currency.amount)
     })
 
     it('returns UnableToComputeError for native asset transfer if bridgeFee is missing', async () => {

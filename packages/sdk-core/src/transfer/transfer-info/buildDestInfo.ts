@@ -76,8 +76,10 @@ export const buildDestInfo = async <TApi, TRes, TSigner, TCustomChain extends st
         receivedAmount = new UnableToComputeError(
           `bridgeFee is required for native asset transfer from ${origin} to ${destination} but was not provided.`
         )
+      } else if (destbalanceAfterResult instanceof UnableToComputeError) {
+        receivedAmount = destbalanceAfterResult
       } else {
-        receivedAmount = currency.amount - originFee - bridgeFee
+        receivedAmount = currency.amount - effectiveDestFee
       }
     } else {
       receivedAmount = new UnableToComputeError(
