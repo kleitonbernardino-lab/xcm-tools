@@ -117,7 +117,14 @@ export const createSwapExecuteXcm = async <
     assetInfoFrom,
     assetInfoTo,
     feeAssetInfo,
-    fees: { originFee, originReserveFee, exchangeFee, destReserveFee, destFee },
+    fees: {
+      originFee,
+      originReserveFee,
+      exchangeFee,
+      destReserveFee,
+      destFee,
+      feeAssetBudget: customFeeAssetBudget
+    },
     sender,
     recipient,
     version,
@@ -169,9 +176,11 @@ export const createSwapExecuteXcm = async <
     destFee: isEthereumDest ? ethBridgeFee : destFee
   })
 
-  const feeAssetBudget = ethFeeAssetInfo
-    ? ethBridgeFee
-    : originFee + originReserveFee + exchangeFee + destReserveFee + destFee
+  const feeAssetBudget =
+    customFeeAssetBudget ??
+    (ethFeeAssetInfo
+      ? ethBridgeFee
+      : originFee + originReserveFee + exchangeFee + destReserveFee + destFee)
 
   const isFeeLeftoverAboveEd = () => {
     if (
@@ -183,10 +192,12 @@ export const createSwapExecuteXcm = async <
     const finalFeeAsset = api.findAssetInfo(destChain ?? exchangeChain, {
       location: resolvedFeeAssetInfo.location
     })
+    const totalFees = originFee + originReserveFee + exchangeFee + destReserveFee + destFee
+    const leftover = feeAssetBudget - totalFees
     return (
       finalFeeAsset !== null &&
-      feeAssetBudget - (originReserveFee + exchangeFee + destReserveFee + destFee) >=
-        BigInt(finalFeeAsset.existentialDeposit)
+      leftover > 0n &&
+      leftover >= BigInt(finalFeeAsset.existentialDeposit)
     )
   }
 

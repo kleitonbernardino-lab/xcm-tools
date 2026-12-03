@@ -366,6 +366,7 @@ export type TSwapFeeEstimates = {
   exchangeFee: bigint
   destReserveFee: bigint
   destFee: bigint
+  feeAssetBudget?: bigint
 }
 
 export type TCreateSwapXcmInternalOptions<

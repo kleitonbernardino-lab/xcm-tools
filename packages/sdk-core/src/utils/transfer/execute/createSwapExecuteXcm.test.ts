@@ -454,7 +454,7 @@ describe('createSwapExecuteXcm', () => {
           chain: 'AssetHubPolkadot',
           destChain: 'Astar',
           feeAssetInfo: FEE_ASSET,
-          fees
+          fees: { ...fees, feeAssetBudget: 16n }
         })
       )
 
@@ -464,6 +464,23 @@ describe('createSwapExecuteXcm', () => {
 
     it('deposits only the swapped asset when the fee asset leftover is below the final chain ED', async () => {
       vi.mocked(isAssetEqual).mockReturnValue(false)
+
+      await createSwapExecuteXcm(
+        createOptions({
+          api,
+          chain: 'AssetHubPolkadot',
+          destChain: 'Astar',
+          feeAssetInfo: FEE_ASSET,
+          fees: { ...fees, feeAssetBudget: 16n }
+        })
+      )
+
+      expect(vi.mocked(prepareCommonExecuteXcm).mock.calls[0][2]).toBe(false)
+    })
+
+    it('deposits only the swapped asset when no surplus budget is provided even if ED is met by originFee', async () => {
+      vi.mocked(isAssetEqual).mockReturnValue(false)
+      findAssetInfo.mockReturnValue({ ...FEE_ASSET, existentialDeposit: '1' })
 
       await createSwapExecuteXcm(
         createOptions({
@@ -483,7 +500,12 @@ describe('createSwapExecuteXcm', () => {
       findAssetInfo.mockReturnValue({ ...FEE_ASSET, existentialDeposit: '1' })
 
       await createSwapExecuteXcm(
-        createOptions({ api, chain: 'AssetHubPolkadot', feeAssetInfo: FEE_ASSET, fees })
+        createOptions({
+          api,
+          chain: 'AssetHubPolkadot',
+          feeAssetInfo: FEE_ASSET,
+          fees: { ...fees, feeAssetBudget: 16n }
+        })
       )
 
       expect(findAssetInfo).toHaveBeenCalledWith('Hydration', { location: FEE_ASSET.location })
