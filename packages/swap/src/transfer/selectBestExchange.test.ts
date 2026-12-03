@@ -16,10 +16,11 @@ import { selectBestExchangeCommon } from './selectBestExchangeCommon';
 vi.mock('./createSwapTx');
 vi.mock('./selectBestExchangeCommon');
 
-const dummyDex = (): ExchangeChain =>
+const dummyDex = (supportsRecipient = false): ExchangeChain =>
   ({
     chain: 'Acala',
     exchangeChain: 'Acala',
+    supportsRecipient,
     createApiInstance: vi.fn().mockResolvedValue({}),
     createApiInstancePapi: vi.fn().mockResolvedValue({}),
     swapCurrency: vi.fn().mockResolvedValue({ amountOut: '123' }),
@@ -105,5 +106,98 @@ describe('selectBestExchange', () => {
     const originApi = undefined;
 
     await expect(selectBestExchange(failingOptions, originApi)).rejects.toThrow(err);
+  });
+
+  it('preserves recipient when exchange does not support recipient and execute/destination is unavailable', async () => {
+    const dex = dummyDex(false);
+
+    const optionsWithRecipient: TBuildTransactionsOptions<unknown, unknown, unknown> = {
+      ...baseOptions,
+      from: undefined,
+      to: undefined,
+      recipient: '5FHneW46xGXgs5mUiveU4sbTyGBzmstUspZC92UhjJM694ty',
+    };
+
+    vi.mocked(selectBestExchangeCommon).mockImplementation(
+      async (_options, _originApi, candidateFn) => {
+        await candidateFn(
+          dex,
+          optionsWithRecipient.currencyFrom as TAssetInfo,
+          optionsWithRecipient.currencyTo as TAssetInfo,
+          _options,
+          '0',
+        );
+
+        return dex;
+      },
+    );
+
+    const spy = vi.spyOn(dex, 'swapCurrency');
+    await selectBestExchange(optionsWithRecipient, undefined);
+
+    expect(spy).toHaveBeenCalledTimes(1);
+    const swapOptions = vi.mocked(spy).mock.calls[0][0];
+    expect(swapOptions.recipient).toBe(optionsWithRecipient.recipient);
+  });
+
+  it('masks recipient to sender during quote evaluation when exchange supports recipient', async () => {
+    const dex = dummyDex(true);
+
+    const optionsWithRecipient: TBuildTransactionsOptions<unknown, unknown, unknown> = {
+      ...baseOptions,
+      recipient: '5FHneW46xGXgs5mUiveU4sbTyGBzmstUspZC92UhjJM694ty',
+    };
+
+    vi.mocked(selectBestExchangeCommon).mockImplementation(
+      async (_options, _originApi, candidateFn) => {
+        await candidateFn(
+          dex,
+          optionsWithRecipient.currencyFrom as TAssetInfo,
+          optionsWithRecipient.currencyTo as TAssetInfo,
+          _options,
+          '0',
+        );
+
+        return dex;
+      },
+    );
+
+    const spy = vi.spyOn(dex, 'swapCurrency');
+    await selectBestExchange(optionsWithRecipient, undefined);
+
+    expect(spy).toHaveBeenCalledTimes(1);
+    const swapOptions = vi.mocked(spy).mock.calls[0][0];
+    expect(swapOptions.recipient).toBe(optionsWithRecipient.sender);
+  });
+
+  it('masks recipient to sender when destination is specified even if exchange lacks recipient support', async () => {
+    const dex = dummyDex(false);
+
+    const optionsWithDest: TBuildTransactionsOptions<unknown, unknown, unknown> = {
+      ...baseOptions,
+      to: 'Polkadot',
+      recipient: '5FHneW46xGXgs5mUiveU4sbTyGBzmstUspZC92UhjJM694ty',
+    };
+
+    vi.mocked(selectBestExchangeCommon).mockImplementation(
+      async (_options, _originApi, candidateFn) => {
+        await candidateFn(
+          dex,
+          optionsWithDest.currencyFrom as TAssetInfo,
+          optionsWithDest.currencyTo as TAssetInfo,
+          _options,
+          '0',
+        );
+
+        return dex;
+      },
+    );
+
+    const spy = vi.spyOn(dex, 'swapCurrency');
+    await selectBestExchange(optionsWithDest, undefined);
+
+    expect(spy).toHaveBeenCalledTimes(1);
+    const swapOptions = vi.mocked(spy).mock.calls[0][0];
+    expect(swapOptions.recipient).toBe(optionsWithDest.sender);
   });
 });

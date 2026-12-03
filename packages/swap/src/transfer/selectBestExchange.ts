@@ -1,11 +1,16 @@
 import { convertBuilderConfig } from '@paraspell/sdk-core';
 
 import type ExchangeChain from '../exchanges/ExchangeChain';
-import type { TCommonRouterOptions, TExchangeInfo, TTransformedOptions } from '../types';
+import type {
+  TCommonRouterOptions,
+  TExchangeInfo,
+  TSwapTransformedOptions,
+  TTransformedOptions,
+} from '../types';
 import { calculateFromExchangeFee } from './createSwapTx';
 import { selectBestExchangeCommon } from './selectBestExchangeCommon';
+import { canUseExecuteTransfer, determineFeeCalcAddress } from './utils';
 import { buildExchangeApiVariant, pickExchangeApiVariant } from './utils/buildExchangeApiVariant';
-import { determineFeeCalcAddress } from './utils/utils';
 
 export const selectBestExchange = async <TApi, TRes, TSigner, TCustomChain extends string = never>(
   options: TCommonRouterOptions<TApi, TRes, TSigner, TCustomChain>,
@@ -25,6 +30,31 @@ export const selectBestExchange = async <TApi, TRes, TSigner, TCustomChain exten
         assetFrom: assetFromExchange,
         assetTo,
       };
+      const originSpecified = Boolean(options.from && options.from !== dex.chain);
+      const destinationSpecified = Boolean(options.to && options.to !== dex.chain);
+
+      const destination =
+        destinationSpecified && options.recipient
+          ? {
+              chain: options.to!,
+              address: options.recipient,
+            }
+          : undefined;
+
+      const origin =
+        originSpecified && options.from
+          ? ({
+              chain: options.from,
+            } as TSwapTransformedOptions<TApi, TRes, TSigner, TCustomChain>['origin'])
+          : undefined;
+
+      const canExecute = canUseExecuteTransfer(dex, {
+        origin,
+        destination,
+      } as TSwapTransformedOptions<TApi, TRes, TSigner, TCustomChain>);
+
+      const canSwapToRecipient = dex.supportsRecipient || destinationSpecified || canExecute;
+
       const modifiedOptions: TTransformedOptions<
         TCommonRouterOptions<TApi, TRes, TSigner, TCustomChain>,
         TApi,
@@ -35,9 +65,11 @@ export const selectBestExchange = async <TApi, TRes, TSigner, TCustomChain exten
         ...options,
         amount: BigInt(parsedAmount),
         exchange: exchangeInfo,
+        origin,
+        destination,
         // Recipient does not affect the quote. Use the sender so swapCurrency does not reject
-        // exchanges without supportsRecipient, which may still swap via execute
-        recipient: options.sender,
+        // exchanges without supportsRecipient when they can still swap via execute or destination leg.
+        recipient: canSwapToRecipient ? options.sender : (options.recipient ?? options.sender),
         feeCalcAddress: determineFeeCalcAddress(options.sender, options.recipient),
       };
       const toDestTxFee = await calculateFromExchangeFee(modifiedOptions);
