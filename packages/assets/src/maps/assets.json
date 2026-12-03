@@ -11485,6 +11485,7 @@
       },
       {
         "symbol": "ETH",
+        "isNative": true,
         "assetId": "0x0000000000000000000000000000000000000000",
         "decimals": 18,
         "existentialDeposit": "15000000000000",
@@ -11828,6 +11829,7 @@
     "assets": [
       {
         "symbol": "ETH",
+        "isNative": true,
         "assetId": "0x0000000000000000000000000000000000000000",
         "decimals": 18,
         "existentialDeposit": "15000000000000",

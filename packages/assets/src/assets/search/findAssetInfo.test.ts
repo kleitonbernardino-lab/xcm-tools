@@ -403,6 +403,23 @@ describe('findAssetInfo', () => {
     expect(asset).toHaveProperty('decimals')
   })
 
+  it('should find native asset on Ethereum', () => {
+    vi.mocked(getNativeAssetsImpl).mockReturnValue([
+      {
+        symbol: 'ETH',
+        isNative: true,
+        decimals: 18,
+        assetId: '0x0000000000000000000000000000000000000000',
+        existentialDeposit: '15000000000000',
+        location: MOCK_ETH_LOCATION
+      }
+    ])
+    const asset = findAssetInfo('Ethereum', { symbol: Native('ETH') })
+    expect(asset).toHaveProperty('symbol', 'ETH')
+    expect(asset).toHaveProperty('decimals', 18)
+    expect(asset).toHaveProperty('isNative', true)
+  })
+
   it('should find foreign abstract asset on Acala', () => {
     vi.mocked(getOtherAssetsImpl).mockReturnValue([
       {

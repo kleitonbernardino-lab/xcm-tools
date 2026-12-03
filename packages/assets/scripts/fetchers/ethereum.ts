@@ -21,6 +21,7 @@ const fetchEthereumAssetsForNetwork = async (
 
   return Object.values(snowbridgeAssets).map(asset => ({
     symbol: asset.symbol,
+    ...(asset.symbol === 'ETH' ? { isNative: true } : {}),
     assetId: asset.token,
     decimals: asset.decimals,
     existentialDeposit: ['WETH', 'ETH'].includes(asset.symbol) ? ED_ETH : DEFAULT_ED,

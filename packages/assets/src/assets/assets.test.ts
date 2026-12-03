@@ -1,6 +1,6 @@
 // Contains tests for different Asset operation functions
 
-import { CHAINS, isExternalChain } from '@paraspell/sdk-common'
+import { CHAINS } from '@paraspell/sdk-common'
 import { describe, expect, it } from 'vitest'
 
 import { InvalidCurrencyError } from '../errors'
@@ -56,12 +56,31 @@ describe('getNativeAssets', () => {
   it('should return native assets for all chains', () => {
     CHAINS.forEach(chain => {
       const assets = getNativeAssets(chain)
-      if (!isExternalChain(chain)) expect(assets.length).toBeGreaterThan(0)
+      expect(assets.length).toBeGreaterThan(0)
       assets.forEach(asset => {
         expect(asset).toBeTypeOf('object')
         expect(asset).toHaveProperty('symbol')
         expect(asset).toHaveProperty('decimals')
+        expect(asset.isNative).toBe(true)
       })
+    })
+  })
+
+  it('should return ETH as native asset for Ethereum and EthereumTestnet', () => {
+    const ethAssets = getNativeAssets('Ethereum')
+    expect(ethAssets).toHaveLength(1)
+    expect(ethAssets[0]).toMatchObject({
+      symbol: 'ETH',
+      isNative: true,
+      decimals: 18
+    })
+
+    const ethTestnetAssets = getNativeAssets('EthereumTestnet')
+    expect(ethTestnetAssets).toHaveLength(1)
+    expect(ethTestnetAssets[0]).toMatchObject({
+      symbol: 'ETH',
+      isNative: true,
+      decimals: 18
     })
   })
 })
