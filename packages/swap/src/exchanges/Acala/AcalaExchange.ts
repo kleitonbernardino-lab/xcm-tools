@@ -112,6 +112,13 @@ class AcalaExchange extends ExchangeChain<'PJS'> {
 
     if (toToken.symbol === nativeAssetSymbol) {
       const amountOutWithFee = amountOut - padValueBy(toDestTransactionFee, FEE_BUFFER_PCT);
+
+      if (amountOutWithFee <= 0n) {
+        throw new AmountTooLowError(
+          'The provided amount is too small to cover the fees. Please provide a larger amount.',
+        );
+      }
+
       Logger.log('Amount out with fee:', amountOutWithFee);
       Logger.log('Amount out decimals', toToken.decimals);
       return { tx, amountOut: amountOutWithFee };

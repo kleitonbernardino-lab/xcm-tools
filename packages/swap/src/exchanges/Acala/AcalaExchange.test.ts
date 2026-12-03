@@ -195,6 +195,15 @@ describe('AcalaExchange', () => {
 
       await expect(chain.swapCurrency(baseSwapOptions, 1n)).rejects.toThrow(AmountTooLowError);
     });
+
+    it('should throw AmountTooLowError when amountOut is not enough to cover destination transaction fee', async () => {
+      vi.mocked(getBalance).mockResolvedValueOnce(100_000_000_000_000n);
+      vi.mocked(calculateAcalaSwapFee).mockResolvedValueOnce(0n);
+
+      await expect(
+        chain.swapCurrency(baseSwapOptions, 50_000_000_000_000n),
+      ).rejects.toThrow(AmountTooLowError);
+    });
   });
 
   describe('getAmountOut', () => {
