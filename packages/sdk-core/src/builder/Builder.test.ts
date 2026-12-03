@@ -2,7 +2,7 @@
 
 import type { TAssetInfo, TCurrencyCore, WithComplexAmount } from '@paraspell/assets'
 import { getRelayChainSymbol, type TCurrencyInputWithAmount } from '@paraspell/assets'
-import { type TChain, Version } from '@paraspell/sdk-common'
+import { type TChain, type TLocation, Version } from '@paraspell/sdk-common'
 import type { WalletClient } from 'viem'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -64,8 +64,10 @@ const SWAP_OPTIONS = {
 }
 
 describe('Builder', () => {
+  const hydrateCustomChainMock = vi.fn()
   const mockApi = {
     init: vi.fn(),
+    hydrateCustomChain: hydrateCustomChainMock,
     setApi: vi.fn(),
     deserializeExtrinsics: vi.fn(),
     callBatchMethod: vi.fn(),
@@ -76,10 +78,11 @@ describe('Builder', () => {
     deriveAddress: vi.fn().mockReturnValue('5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY'),
     clone: vi.fn().mockReturnValue({
       init: vi.fn(),
+      hydrateCustomChain: hydrateCustomChainMock,
       setApi: vi.fn(),
       clone: vi.fn()
     })
-  } as unknown as PolkadotApi<unknown, unknown, unknown>
+  } as unknown as PolkadotApi<unknown, unknown, unknown, string>
   const mockExtrinsic = {
     method: 'transfer',
     args: []
@@ -1779,6 +1782,99 @@ describe('Builder', () => {
         expect.any(Function)
       )
       expect(result).toBe(mockBestAmount)
+    })
+  })
+
+  describe('Custom chain hydration in prepareNormalizedOptions', () => {
+    const CUSTOM_CHAIN = 'MyCustomChain'
+    const CUSTOM_DEST = 'MyCustomDest'
+
+    beforeEach(() => {
+      hydrateCustomChainMock.mockClear()
+    })
+
+    it('hydrates custom origin chain when from is a custom chain', async () => {
+      vi.mocked(createTransferOrSwap).mockResolvedValue(mockExtrinsic)
+
+      await Builder(mockApi)
+        .from(CUSTOM_CHAIN)
+        .to(CHAIN_2)
+        .currency(CURRENCY)
+        .recipient(ADDRESS)
+        .build()
+
+      expect(hydrateCustomChainMock).toHaveBeenCalledWith(CUSTOM_CHAIN)
+      expect(hydrateCustomChainMock).not.toHaveBeenCalledWith(CHAIN_2)
+    })
+
+    it('hydrates custom destination chain when to is a custom chain', async () => {
+      vi.mocked(createTransferOrSwap).mockResolvedValue(mockExtrinsic)
+
+      await Builder(mockApi)
+        .from(CHAIN)
+        .to(CUSTOM_DEST)
+        .currency(CURRENCY)
+        .recipient(ADDRESS)
+        .build()
+
+      expect(hydrateCustomChainMock).not.toHaveBeenCalledWith(CHAIN)
+      expect(hydrateCustomChainMock).toHaveBeenCalledWith(CUSTOM_DEST)
+    })
+
+    it('hydrates both origin and destination when both are custom chains', async () => {
+      vi.mocked(createTransferOrSwap).mockResolvedValue(mockExtrinsic)
+
+      await Builder(mockApi)
+        .from(CUSTOM_CHAIN)
+        .to(CUSTOM_DEST)
+        .currency(CURRENCY)
+        .recipient(ADDRESS)
+        .build()
+
+      expect(hydrateCustomChainMock).toHaveBeenCalledWith(CUSTOM_CHAIN)
+      expect(hydrateCustomChainMock).toHaveBeenCalledWith(CUSTOM_DEST)
+    })
+
+    it('does not call hydrateCustomChain when neither origin nor destination is custom', async () => {
+      vi.mocked(createTransferOrSwap).mockResolvedValue(mockExtrinsic)
+
+      await Builder(mockApi)
+        .from(CHAIN)
+        .to(CHAIN_2)
+        .currency(CURRENCY)
+        .recipient(ADDRESS)
+        .build()
+
+      expect(hydrateCustomChainMock).not.toHaveBeenCalled()
+    })
+
+    it('does not hydrate destination when to is a location', async () => {
+      vi.mocked(createTransferOrSwap).mockResolvedValue(mockExtrinsic)
+      const locationDest = { parents: 1, interior: 'Here' } as unknown as TLocation
+
+      await Builder(mockApi)
+        .from(CHAIN)
+        .to(locationDest)
+        .currency(CURRENCY)
+        .recipient(ADDRESS)
+        .build()
+
+      expect(hydrateCustomChainMock).not.toHaveBeenCalled()
+    })
+
+    it('hydrates custom chains across query operations like getXcmFee', async () => {
+      vi.mocked(getXcmFee).mockResolvedValue({} as TGetXcmFeeResult)
+
+      await Builder(mockApi)
+        .from(CUSTOM_CHAIN)
+        .to(CUSTOM_DEST)
+        .currency(CURRENCY)
+        .recipient(ADDRESS)
+        .sender(SENDER_ADDRESS)
+        .getXcmFee()
+
+      expect(hydrateCustomChainMock).toHaveBeenCalledWith(CUSTOM_CHAIN)
+      expect(hydrateCustomChainMock).toHaveBeenCalledWith(CUSTOM_DEST)
     })
   })
 })

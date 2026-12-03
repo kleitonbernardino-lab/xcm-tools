@@ -706,12 +706,7 @@ describe('PolkadotApi', () => {
   })
 
   describe('hydrateCustomChain (destination)', () => {
-    const callHydrate = (instance: ConcreteApi, chain: string) =>
-      (
-        instance as unknown as {
-          hydrateCustomChain: (c: string) => Promise<void>
-        }
-      ).hydrateCustomChain(chain)
+    const callHydrate = (instance: ConcreteApi, chain: string) => instance.hydrateCustomChain(chain)
 
     const buildParent = () =>
       new ConcreteApi({

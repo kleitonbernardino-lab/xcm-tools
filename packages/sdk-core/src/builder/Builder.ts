@@ -7,6 +7,7 @@ import {
   type TSingleCurrencyInputWithAmount
 } from '@paraspell/assets'
 import {
+  isCustomChain,
   isExternalChain,
   type TChain,
   type TSubstrateChain,
@@ -360,6 +361,14 @@ export class GeneralBuilder<
     normalizedOptions: TTransferOptions<TApi, TRes, TSigner, TCustomChain> & TOptions
     buildTx: TTxFactory<TRes>
   }> {
+    const { from, to } = options
+    if (typeof from === 'string' && isCustomChain(from)) {
+      await this.api.hydrateCustomChain(from)
+    }
+    if (typeof to === 'string' && isCustomChain(to)) {
+      await this.api.hydrateCustomChain(to)
+    }
+
     const { options: normalizedOptions, buildTx } = await normalizeAmountAll(
       this.api,
       this,

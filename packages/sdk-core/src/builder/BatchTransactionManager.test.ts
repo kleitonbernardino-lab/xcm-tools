@@ -9,8 +9,10 @@ import type { GeneralBuilder } from './Builder'
 
 vi.mock('../utils')
 
+const hydrateCustomChainMock = vi.fn()
 const mockApi = {
   init: vi.fn(),
+  hydrateCustomChain: hydrateCustomChainMock,
   getApi: vi.fn(),
   callBatchMethod: vi.fn()
 } as unknown as PolkadotApi<unknown, unknown, unknown>
@@ -127,6 +129,23 @@ describe('BatchTransactionManager', () => {
         expect.objectContaining({ from: 'Acala' }),
         false
       )
+    })
+
+    it('hydrates custom destination chain in batched transactions', async () => {
+      const manager = new BatchTransactionManager<unknown, unknown, unknown, string>()
+      manager.addTransaction({
+        ...createTransferOptions(),
+        to: 'MyCustomDest'
+      } as unknown as TBatchedTransferOptions<unknown, unknown, unknown, string>)
+      vi.mocked(createTransferOrSwap).mockResolvedValue({ hash: 'hash' })
+
+      await manager.buildBatch(
+        mockApi as unknown as PolkadotApi<unknown, unknown, unknown, string>,
+        'Acala',
+        { mode: BatchMode.BATCH_ALL }
+      )
+
+      expect(hydrateCustomChainMock).toHaveBeenCalledWith('MyCustomDest')
     })
 
     it('should fail if different origins are used', async () => {

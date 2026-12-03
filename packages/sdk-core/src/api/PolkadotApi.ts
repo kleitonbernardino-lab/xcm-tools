@@ -294,14 +294,14 @@ export abstract class PolkadotApi<TApi, TRes, TSigner, TCustomChain extends stri
     this._chain = undefined
   }
 
-  private async hydrateCustomChain(chain: TChain | TCustomChain): Promise<void> {
-    if (!this._customCtx.customChains?.[chain] || this._customCtx.customChainAssets?.[chain]) {
+  async hydrateCustomChain(chain: string): Promise<void> {
+    if (!this._customCtx.customChains?.[chain as TCustomChain] || this._customCtx.customChainAssets?.[chain as TCustomChain]) {
       return
     }
 
     const childApi = this.clone()
     childApi.setCustomCtx(this._customCtx)
-    await childApi.init(chain, this._ttlMs)
+    await childApi.init(chain as TCustomChain, this._ttlMs)
     this.setCustomCtx(childApi._customCtx)
   }
 

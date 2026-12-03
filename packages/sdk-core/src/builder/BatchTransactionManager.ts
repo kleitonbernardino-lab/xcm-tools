@@ -1,4 +1,4 @@
-import type { TSubstrateChain } from '@paraspell/sdk-common'
+import { isCustomChain, type TSubstrateChain } from '@paraspell/sdk-common'
 
 import type { PolkadotApi } from '../api/PolkadotApi'
 import { TX_CLIENT_TIMEOUT_MS } from '../constants'
@@ -36,6 +36,14 @@ class BatchTransactionManager<TApi, TRes, TSigner, TCustomChain extends string =
     if (!sameFrom) {
       throw new BatchValidationError('All transactions must have the same origin.')
     }
+
+    await Promise.all(
+      this.transactionOptions.map(async opts => {
+        if (typeof opts.to === 'string' && isCustomChain(opts.to)) {
+          await api.hydrateCustomChain(opts.to)
+        }
+      })
+    )
 
     const normalized = await Promise.all(
       this.transactionOptions.map(async opts => {
